@@ -19,6 +19,7 @@ import com.monetrax.monetrax.transactions.repository.TransactionRepository;
 import com.monetrax.monetrax.user.entity.UserEntity;
 import com.monetrax.monetrax.user.exception.NoSuchUserExistsException;
 import com.monetrax.monetrax.user.repository.UserRepository;
+import jakarta.transaction.Transactional;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
@@ -193,13 +194,13 @@ public class AnalyticsServiceImpl implements AnalyticsService {
 
     }
 
-    private Map<String, List<AnalyticsResponse.CategoryState>> mapDatesToCategoryStates( Set<CategoryEntity> categoryEntitiesSet,
+    private Map<String, List<AnalyticsResponse.CategoryStateComp>> mapDatesToCategoryStates( Set<CategoryEntity> categoryEntitiesSet,
                                                                                          Map<UUID, List<TransactionCategoriesEntity>> transactionCategoriesEntityMap,
                                                                                          List<String> buckets) {
 
-        Map<String, List<AnalyticsResponse.CategoryState>> resp = new LinkedHashMap<>();
+        Map<String, List<AnalyticsResponse.CategoryStateComp>> resp = new LinkedHashMap<>();
         for(String bucket: buckets){
-            List<AnalyticsResponse.CategoryState> categoryStateList = new ArrayList<>();
+            List<AnalyticsResponse.CategoryStateComp> categoryStateList = new ArrayList<>();
             for(CategoryEntity categoryEntity: categoryEntitiesSet){
 
                 UUID categoryId = categoryEntity.getCategoryId();
@@ -211,16 +212,14 @@ public class AnalyticsServiceImpl implements AnalyticsService {
 
 
                 if (transactionCategoriesEntityList1.isEmpty()) {
-                    throw new IllegalStateException(
-                            "No transactions found for category: " + categoryId
-                    );
+                 continue;
                 }
 
                 BigDecimal amountT = transactionCategoriesEntityList1.stream()
                         .map(x->x.getTransaction().getAmount())
                         .reduce(BigDecimal.ZERO, BigDecimal::add);
 
-                categoryStateList.add(AnalyticsResponse.CategoryState.builder().amount(amountT).categoryId(categoryId).categoryName(name).build());
+                categoryStateList.add(AnalyticsResponse.CategoryStateComp.builder().amount(amountT).categoryKind(categoryEntity.getCategoryType()).categoryId(categoryId).categoryName(name).build());
             }
 
             resp.put(bucket, categoryStateList);
@@ -261,6 +260,7 @@ public class AnalyticsServiceImpl implements AnalyticsService {
     }
 
     @Override
+    @Transactional
     public AnalyticsResponse getAnalytics(AnalyticsRequest analyticsRequest, UUID userId) {
 
         if(analyticsRequest.getDateFrom().isAfter(analyticsRequest.getDateTo())){
@@ -381,7 +381,7 @@ public class AnalyticsServiceImpl implements AnalyticsService {
 
 
         //  last two fields
-         Map<String, List<AnalyticsResponse.CategoryState>> stringListMapCategoriesByDate = mapDatesToCategoryStates(categoryEntitiesSet,transactionCategoriesEntityMap,buckets);
+        Map<String, List<AnalyticsResponse.CategoryStateComp>> stringListMapCategoriesByDate = mapDatesToCategoryStates(categoryEntitiesSet,transactionCategoriesEntityMap,buckets);
         Map<String, List<AnalyticsResponse.Products>> stringListMapProductByDate =mapDatesToProductStates(transactionLineItemsEntities, buckets);
 
 
@@ -409,6 +409,7 @@ public class AnalyticsServiceImpl implements AnalyticsService {
     }
 
     @Override
+    @Transactional
     public DashboardAnalyticsResponse getDashboardAnalytics( UUID userId) {
 
         UserEntity user = userRepository.findById(userId).orElseThrow(() -> {
