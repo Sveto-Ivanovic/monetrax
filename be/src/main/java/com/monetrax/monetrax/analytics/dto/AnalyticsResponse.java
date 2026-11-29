@@ -45,7 +45,7 @@ public class AnalyticsResponse {
         private Map<String, BigDecimal> mapDateAmountExpense;
         private Map<String, BigDecimal> mapDateAmountNet;
 
-        private Map<String, List<CategoryState>> stringListMapCategoriesByDate;
+        private Map<String, List<CategoryStateComp>> stringListMapCategoriesByDate;
         private Map<String, List<Products>> stringListMapProductByDate;
 
 
@@ -82,6 +82,17 @@ public class AnalyticsResponse {
     public static  class CategoryState{
         private String categoryName;
         private UUID categoryId;
+        private BigDecimal amount;
+    }
+
+    @Data
+    @AllArgsConstructor
+    @NoArgsConstructor
+    @Builder
+    public static  class CategoryStateComp{
+        private String categoryName;
+        private UUID categoryId;
+        private CategoryKind categoryKind;
         private BigDecimal amount;
     }
 

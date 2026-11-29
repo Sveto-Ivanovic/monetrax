@@ -1,6 +1,5 @@
 package com.monetrax.monetrax.transactions.repository;
 
-import com.monetrax.monetrax.analytics.dto.GroupByTypes;
 import com.monetrax.monetrax.analytics.dto.MonthlyBalance;
 import com.monetrax.monetrax.analytics.dto.MonthlyExpenses;
 import com.monetrax.monetrax.analytics.dto.MonthlyIncome;

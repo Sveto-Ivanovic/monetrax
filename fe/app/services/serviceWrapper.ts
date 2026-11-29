@@ -5,11 +5,11 @@ import { accountTransactionManagementApi } from "./transactions";
 import { accountAlertManagementApi } from "./alerts";
 
 
-
 export const apiRouter = {
     userApi: userManagementApi,
     analyticsApi: analyticsManagementApi,
     accountApi: accountManagementApi,
     transactionApi: accountTransactionManagementApi,
-    alertApi: accountAlertManagementApi
+    alertApi: accountAlertManagementApi,
+
 }

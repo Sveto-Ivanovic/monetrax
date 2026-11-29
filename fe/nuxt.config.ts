@@ -10,7 +10,7 @@ export default defineNuxtConfig({
     modules: ['@nuxt/ui', '@pinia/nuxt','pinia-plugin-persistedstate/nuxt', 'nuxt-echarts'],
     echarts: {
     charts: ['BarChart', 'PieChart', 'LineChart'],
-    components: ['GridComponent', 'TooltipComponent', 'LegendComponent', 'TitleComponent'],
+    components: ['GridComponent', 'TooltipComponent', 'LegendComponent', 'TitleComponent', 'DataZoomComponent', 'ToolboxComponent'],
     renderer: 'canvas',
     },
 
