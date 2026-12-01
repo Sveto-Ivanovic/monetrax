@@ -11,4 +11,5 @@ public interface TransactionService {
     TransactionCreateUpdateResponse updateTransaction(TransactionUpdate transactionUpdate, UUID userId, UUID transactionId);
     TransactionCreateUpdateResponse deleteTransaction(UUID userId, UUID transactionId);
     TransactionCreateUpdateResponse createTransactionViaAi(TransactionCreateAIRequest transactionCreate, UUID userId, UUID accountId);
+    TransactionPageResponse getTransactions(UUID userId);
 }

@@ -74,7 +74,7 @@ public class TransactionServiceImpl implements TransactionService {
     private final CategoryMapper categoryMapper;
     private final AccountMapper accountMapper;
     private final AccountRepository accountRepository;
-    private  final UserRepository userRepository;
+    private final UserRepository userRepository;
     private final TransactionRecurrenceRuleRepository transactionRecurrenceRuleRepository;
     private final ApiKeysRepository apiKeysRepository;
     private final MessageHistoryRepository messageHistoryRepository;
@@ -120,9 +120,9 @@ public class TransactionServiceImpl implements TransactionService {
         CategoryKind categoryKind;
     }
 
-    private CategoryRelatedData checkCreateUpdateCategoryValidity( List<RequestedCategoryInformation> selectedCategories, UUID userId){
+    private CategoryRelatedData checkCreateUpdateCategoryValidity(List<RequestedCategoryInformation> selectedCategories, UUID userId) {
         //check if categories don't exist or if all categories don't share the same category type
-        if(selectedCategories.isEmpty()) {
+        if (selectedCategories.isEmpty()) {
             log.warn("Category validation failed, no categories selected [userId={}]", userId);
             throw new InvalidTransactionCreationException("You need to select one or more categories!");
         }
@@ -130,7 +130,7 @@ public class TransactionServiceImpl implements TransactionService {
         // get all categories available to user
         List<CategoryEntity> listOfAllAvailableCategories = categoryRepository.fetchUsersAndDefaultCategories(true, userId);
         Map<UUID, CategoryEntity> categoryEntityMap = listOfAllAvailableCategories.stream()
-                .collect(Collectors.toMap(CategoryEntity::getCategoryId, e->e));
+                .collect(Collectors.toMap(CategoryEntity::getCategoryId, e -> e));
 
 
         // selected categories should be turned to set
@@ -139,19 +139,19 @@ public class TransactionServiceImpl implements TransactionService {
         // Here we are checking if categories are correct
         // get one category which we will compare to the rest of selected ones and if one is different we will throw exception
         CategoryEntity categoryEntity = categoryEntityMap.get(selectedCategories.get(0).getCategoryId());
-        if(categoryEntity == null) {
+        if (categoryEntity == null) {
             log.warn("Category validation failed, invalid category selected [userId={}, categoryId={}]", userId, selectedCategories.get(0).getCategoryId());
             throw new InvalidTransactionCreationException("One or more selected categories are invalid.");
         }
         final CategoryKind categoryKind = categoryEntity.getCategoryType();
 
-        requestedCategoryInformationSet.forEach((e)->{
+        requestedCategoryInformationSet.forEach((e) -> {
             CategoryEntity categoryItem = categoryEntityMap.get(e.getCategoryId());
-            if(categoryItem == null) {
+            if (categoryItem == null) {
                 log.warn("Category validation failed, invalid category selected [userId={}, categoryId={}]", userId, e.getCategoryId());
                 throw new InvalidTransactionCreationException("One or more selected categories are invalid.");
             }
-            if(categoryKind!=categoryItem.getCategoryType()) {
+            if (categoryKind != categoryItem.getCategoryType()) {
                 log.warn("Category validation failed, mixed category types [userId={}, expectedKind={}, categoryId={}, foundKind={}]", userId, categoryKind, e.getCategoryId(), categoryItem.getCategoryType());
                 throw new InvalidTransactionCreationException("All selected categories must be of the same type.");
             }
@@ -172,12 +172,12 @@ public class TransactionServiceImpl implements TransactionService {
         log.debug("Fetching transaction information [transactionId={}, userId={}]", transactionId, userId);
 
         // Fetching data here
-        TransactionEntity transactionEntity = transactionRepository.fetchUserTransaction(transactionId, userId).orElseThrow(()-> {
+        TransactionEntity transactionEntity = transactionRepository.fetchUserTransaction(transactionId, userId).orElseThrow(() -> {
             log.warn("Transaction fetch failed, transaction not found [transactionId={}, userId={}]", transactionId, userId);
             return new MissingTransactionLikeEntityException("No such transaction found !");
         });
-        List<TransactionAdditionalInfoEntity>  transactionAdditionalInfoEntities = transactionAdditionalInfoRepository.fetchAllTransactionsAdditionalInfo(transactionId);
-        List<TransactionLineItemsEntity> transactionLineItemsEntities =  transactionLineItemsRepository.fetchAllTransactionsLineProducts(transactionId);
+        List<TransactionAdditionalInfoEntity> transactionAdditionalInfoEntities = transactionAdditionalInfoRepository.fetchAllTransactionsAdditionalInfo(transactionId);
+        List<TransactionLineItemsEntity> transactionLineItemsEntities = transactionLineItemsRepository.fetchAllTransactionsLineProducts(transactionId);
         List<TransactionCategoriesEntity> transactionCategoriesEntities = transactionCategoriesRepository.fetchAllTransactionCategoryIds(transactionId);
         List<UUID> categoryIds = transactionCategoriesEntities.stream()
                 .map(tc -> tc.getId().getCategoryId())
@@ -205,7 +205,7 @@ public class TransactionServiceImpl implements TransactionService {
     public ListOfAccountTransactions getAccountTransactions(UUID accountId, UUID userId) {
         log.debug("Fetching account transactions [accountId={}, userId={}]", accountId, userId);
 
-        AccountEntity account = accountRepository.findAccountNonLock(userId, accountId).orElseThrow(()->{
+        AccountEntity account = accountRepository.findAccountNonLock(userId, accountId).orElseThrow(() -> {
             log.warn("Account transactions fetch failed, account not found [accountId={}, userId={}]", accountId, userId);
             return new NoSuchAccountFound("No such account exists!");
         });
@@ -216,7 +216,7 @@ public class TransactionServiceImpl implements TransactionService {
 
         List<String> listOfProducts;
         // if we have transactions in the account
-        if(!transactionEntities.isEmpty()){
+        if (!transactionEntities.isEmpty()) {
             // get all transaction ids
             List<UUID> allTransactionIds = transactionEntities.stream()
                     .map(TransactionEntity::getTransactionId).toList();
@@ -232,19 +232,19 @@ public class TransactionServiceImpl implements TransactionService {
 
             // fetch all category ids from all transactions, put them into set, as transactions can have multiple categories and there is bound to be multiple copies of the same uuids
             Set<UUID> categoryIds = transactionCategoriesEntities.stream()
-                    .map(e->e.getId().getCategoryId())
+                    .map(e -> e.getId().getCategoryId())
                     .collect(Collectors.toSet());
 
             // fetch the categories based on unique category ids
             List<CategoryEntity> categories = categoryRepository.findAllById(categoryIds);
             Map<UUID, CategoryEntity> uuidSetCategoryEntityMap = categories.stream()
-                    .collect(Collectors.toMap(CategoryEntity::getCategoryId, x->x));
+                    .collect(Collectors.toMap(CategoryEntity::getCategoryId, x -> x));
             log.debug("Fetched categories for account transactions [accountId={}, uniqueCategoryCount={}]", accountId, categories.size());
 
 
             // Finally map of transaction id - list of category Entities
             Map<UUID, List<CategoryEntity>> uuidTransactionKeyEntityVal = transactionCategoryMap.entrySet().stream()
-                    .collect(Collectors.toMap(Map.Entry::getKey, y->{
+                    .collect(Collectors.toMap(Map.Entry::getKey, y -> {
                         Set<UUID> uuids = y.getValue();
                         return uuids.stream()
                                 .map(uuidSetCategoryEntityMap::get)
@@ -254,7 +254,7 @@ public class TransactionServiceImpl implements TransactionService {
 
             // constructing TransactionInformationPart custom class via stream
             informationParts = transactionEntities.stream()
-                    .map(t->{
+                    .map(t -> {
 
                         List<CategoryEntity> subListOfCategoriesTiedToTransaction = uuidTransactionKeyEntityVal.get(t.getTransactionId());
                         // use mapper to create the TransactionInformationPart
@@ -266,9 +266,8 @@ public class TransactionServiceImpl implements TransactionService {
                     .stream().map(TransactionLineItemsEntity::getProductName)
                     .distinct()
                     .toList();
-        }
-        else{
-            informationParts=new ArrayList<>();
+        } else {
+            informationParts = new ArrayList<>();
             listOfProducts = new ArrayList<>();
         }
 
@@ -304,7 +303,7 @@ public class TransactionServiceImpl implements TransactionService {
             log.warn("No account found for userId={}, accountId={}", userId, accountId);
             return new NoSuchAccountFound("No such account exists!");
         });
-        if(!account.isActive()){
+        if (!account.isActive()) {
             throw new IllegalStateException("Account is archived, please unarchive it.");
         }
 
@@ -323,18 +322,18 @@ public class TransactionServiceImpl implements TransactionService {
         //************************************************************************************************************************
         BigDecimal amountNative = transactionCreate.getAmount();
         BigDecimal conversionFactor;
-        if(!account.getCurrency().equals(transactionCreate.getCurrency())) {
+        if (!account.getCurrency().equals(transactionCreate.getCurrency())) {
             LocalDate localDate = transactionCreate.getCustomCreationDate() == null ? LocalDate.now(ZoneOffset.UTC) : transactionCreate.getCustomCreationDate().withOffsetSameInstant(ZoneOffset.UTC).toLocalDate();
             FrankfurterV2Response frankfurterV2Response = frankfurterApiService.getConversionFactor(transactionCreate.getCurrency(), account.getCurrency(), localDate);
             conversionFactor = BigDecimal.valueOf(frankfurterV2Response.getRate());
 
-        } else{
+        } else {
             conversionFactor = new BigDecimal("1.00");
         }
 
         //************************************************************************************************************************
 
-        if(!categoryKind.equals(CategoryKind.EXPENSE) && !transactionCreate.getLineInformation().isEmpty()){
+        if (!categoryKind.equals(CategoryKind.EXPENSE) && !transactionCreate.getLineInformation().isEmpty()) {
             throw new InvalidInputException("The additional information fields are only allowed for Expense category kinds.");
         }
 
@@ -395,8 +394,10 @@ public class TransactionServiceImpl implements TransactionService {
         // finally update the account amount
         BigDecimal previousBalance = account.getCurrentBalance();
         BigDecimal updatedCurrentBalance = switch (categoryKind) {
-            case INCOME, ADJUSTMENT_PLUS, TRANSFER_FROM -> account.getCurrentBalance().add(transactionEntitySaved.getAmountNative());
-            case EXPENSE, ADJUSTMENT_MINUS, TRANSFER_TO -> account.getCurrentBalance().subtract(transactionEntitySaved.getAmountNative());
+            case INCOME, ADJUSTMENT_PLUS, TRANSFER_FROM ->
+                    account.getCurrentBalance().add(transactionEntitySaved.getAmountNative());
+            case EXPENSE, ADJUSTMENT_MINUS, TRANSFER_TO ->
+                    account.getCurrentBalance().subtract(transactionEntitySaved.getAmountNative());
         };
 
         account.setCurrentBalance(updatedCurrentBalance);
@@ -407,10 +408,14 @@ public class TransactionServiceImpl implements TransactionService {
         if (transactionCreate.getTransactionRecurrenceRule() != null) {
 
             LocalDate nextRun = switch (transactionCreate.getTransactionRecurrenceRule().getRuleType()) {
-                case DAY -> LocalDate.now(ZoneOffset.UTC).plusDays(transactionCreate.getTransactionRecurrenceRule().getRecurrenceNum());
-                case WEEK -> LocalDate.now(ZoneOffset.UTC).plusWeeks(transactionCreate.getTransactionRecurrenceRule().getRecurrenceNum());
-                case MONTH -> LocalDate.now(ZoneOffset.UTC).plusMonths(transactionCreate.getTransactionRecurrenceRule().getRecurrenceNum());
-                case YEAR -> LocalDate.now(ZoneOffset.UTC).plusYears(transactionCreate.getTransactionRecurrenceRule().getRecurrenceNum());
+                case DAY ->
+                        LocalDate.now(ZoneOffset.UTC).plusDays(transactionCreate.getTransactionRecurrenceRule().getRecurrenceNum());
+                case WEEK ->
+                        LocalDate.now(ZoneOffset.UTC).plusWeeks(transactionCreate.getTransactionRecurrenceRule().getRecurrenceNum());
+                case MONTH ->
+                        LocalDate.now(ZoneOffset.UTC).plusMonths(transactionCreate.getTransactionRecurrenceRule().getRecurrenceNum());
+                case YEAR ->
+                        LocalDate.now(ZoneOffset.UTC).plusYears(transactionCreate.getTransactionRecurrenceRule().getRecurrenceNum());
             };
 
             var transactionRule = TransactionRecurrenceRuleEntity.builder()
@@ -450,23 +455,23 @@ public class TransactionServiceImpl implements TransactionService {
         }
 
         //fetch user and account
-        UserEntity user = userRepository.findById(userId).orElseThrow(()-> {
+        UserEntity user = userRepository.findById(userId).orElseThrow(() -> {
             log.warn("Transaction update failed, user not found [userId={}]", userId);
-            return new NoSuchUserExistsException("No user with id: "+ userId);
+            return new NoSuchUserExistsException("No user with id: " + userId);
         });
 
         //fetch transaction
-        TransactionEntity transactionEntity = transactionRepository.fetchUserTransaction(transactionId, userId).orElseThrow(()-> {
+        TransactionEntity transactionEntity = transactionRepository.fetchUserTransaction(transactionId, userId).orElseThrow(() -> {
             log.warn("Transaction update failed, transaction not found [transactionId={}, userId={}]", transactionId, userId);
             return new MissingTransactionLikeEntityException("No such transaction found !");
         });
 
-        AccountEntity account = accountRepository.getAccount(userId, transactionEntity.getAccount().getAccountId()).orElseThrow(()->{
+        AccountEntity account = accountRepository.getAccount(userId, transactionEntity.getAccount().getAccountId()).orElseThrow(() -> {
             log.warn("Transaction update failed, account not found [transactionId={}, userId={}]", transactionId, userId);
             return new NoSuchAccountFound("No such account exists!");
         });
 
-        if(!account.isActive()){
+        if (!account.isActive()) {
             throw new IllegalStateException("Account is archived, please unarchive it.");
         }
 
@@ -475,8 +480,8 @@ public class TransactionServiceImpl implements TransactionService {
         CategoryKind previousCategory = transactionEntity.getCategoryType();
 
         // logic tied to categories
-        if((transactionUpdate.getCategories() != null
-                && !transactionUpdate.getCategories().isEmpty())){
+        if ((transactionUpdate.getCategories() != null
+                && !transactionUpdate.getCategories().isEmpty())) {
             // method for checking the validity of categories, getting category map categoryUUID - categoryEntity, Set/deduplication of the the categories
             // and shared category kind between all of the categories
             CategoryRelatedData categoryRelatedData = checkCreateUpdateCategoryValidity(transactionUpdate.getCategories(), userId);
@@ -495,7 +500,7 @@ public class TransactionServiceImpl implements TransactionService {
 
             // update with new ones
             List<TransactionCategoriesEntity> transactionCategoriesEntities = new ArrayList<>();
-            for(var x: requestedCategoryInformationSet){
+            for (var x : requestedCategoryInformationSet) {
                 var tce = new TransactionCategoriesEmbeddable(transactionEntity.getTransactionId(), x.getCategoryId());
                 transactionCategoriesEntities.add(new TransactionCategoriesEntity(tce, transactionEntity, categoryEntityMap.get(x.getCategoryId())));
             }
@@ -506,8 +511,8 @@ public class TransactionServiceImpl implements TransactionService {
 
         // here we don't need conversion logic either we use the old or the user provided
         BigDecimal amountNative = null;
-        if(transactionUpdate.getAmount()!=null){
-            if(transactionUpdate.getConversionFactor()==null)
+        if (transactionUpdate.getAmount() != null) {
+            if (transactionUpdate.getConversionFactor() == null)
                 amountNative = transactionUpdate.getAmount().multiply(transactionEntity.getConversionFactor());
             else
                 amountNative = transactionUpdate.getAmount().multiply(transactionUpdate.getConversionFactor());
@@ -525,20 +530,21 @@ public class TransactionServiceImpl implements TransactionService {
         log.debug("Saved updated transaction [transactionId={}]", transactionId);
 
 
-        if(amountNative!=null || transactionEntityUpdated.getCategoryType() != previousCategory){
+        if (amountNative != null || transactionEntityUpdated.getCategoryType() != previousCategory) {
             // revert old vals
             BigDecimal revertCurrentBalance = switch (previousCategory) {
-                case INCOME, ADJUSTMENT_PLUS, TRANSFER_FROM -> account.getCurrentBalance().subtract(nativeAmountPrevious);
+                case INCOME, ADJUSTMENT_PLUS, TRANSFER_FROM ->
+                        account.getCurrentBalance().subtract(nativeAmountPrevious);
                 case EXPENSE, ADJUSTMENT_MINUS, TRANSFER_TO -> account.getCurrentBalance().add(nativeAmountPrevious);
             };
             BigDecimal updatedCurrentBalance;
-            if(amountNative!=null){
+            if (amountNative != null) {
                 // update account with new vals
                 updatedCurrentBalance = switch (transactionEntityUpdated.getCategoryType()) {
                     case INCOME, ADJUSTMENT_PLUS, TRANSFER_FROM -> revertCurrentBalance.add(amountNative);
                     case EXPENSE, ADJUSTMENT_MINUS, TRANSFER_TO -> revertCurrentBalance.subtract(amountNative);
                 };
-            } else{
+            } else {
                 // case when we only switch categories, in case expense -> income we increment by + 2xtransaction amount from old state
                 updatedCurrentBalance = switch (transactionEntityUpdated.getCategoryType()) {
                     case INCOME, ADJUSTMENT_PLUS, TRANSFER_FROM -> revertCurrentBalance.add(nativeAmountPrevious);
@@ -566,22 +572,22 @@ public class TransactionServiceImpl implements TransactionService {
         log.info("Deleting transaction [transactionId={}, userId={}]", transactionId, userId);
 
         //fetch transaction
-        TransactionEntity transactionEntity = transactionRepository.fetchUserTransaction(transactionId, userId).orElseThrow(()-> {
+        TransactionEntity transactionEntity = transactionRepository.fetchUserTransaction(transactionId, userId).orElseThrow(() -> {
             log.warn("Transaction deletion failed, transaction not found [transactionId={}, userId={}]", transactionId, userId);
             return new MissingTransactionLikeEntityException("No such transaction found !");
         });
 
         //fetch user and account
-        UserEntity user = userRepository.findById(userId).orElseThrow(()-> {
+        UserEntity user = userRepository.findById(userId).orElseThrow(() -> {
             log.warn("Transaction deletion failed, user not found [userId={}]", userId);
-            return new NoSuchUserExistsException("No user with id: "+ userId);
+            return new NoSuchUserExistsException("No user with id: " + userId);
         });
-        AccountEntity account = accountRepository.getAccount(userId, transactionEntity.getAccount().getAccountId()).orElseThrow(()->{
+        AccountEntity account = accountRepository.getAccount(userId, transactionEntity.getAccount().getAccountId()).orElseThrow(() -> {
             log.warn("Transaction deletion failed, account not found [transactionId={}, userId={}]", transactionId, userId);
             return new NoSuchAccountFound("No such account exists!");
         });
 
-        if(!account.isActive()){
+        if (!account.isActive()) {
             throw new IllegalStateException("Account is archived, please unarchive it.");
         }
 
@@ -597,7 +603,7 @@ public class TransactionServiceImpl implements TransactionService {
 
         // Delete all additional info categories
         List<TransactionAdditionalInfoEntity> transactionAdditionalInfoEntities = transactionAdditionalInfoRepository.fetchAllTransactionsAdditionalInfo(transactionId);
-        if(!transactionAdditionalInfoEntities.isEmpty()){
+        if (!transactionAdditionalInfoEntities.isEmpty()) {
             int num_of_deletion = transactionAdditionalInfoRepository.deleteAllTransactionAdditionalInfoByTransactionId(transactionId);
             if (num_of_deletion != transactionAdditionalInfoEntities.size()) {
                 log.error("Additional info deletion count mismatch during transaction deletion [transactionId={}, expected={}, deleted={}]", transactionId, transactionAdditionalInfoEntities.size(), num_of_deletion);
@@ -608,7 +614,7 @@ public class TransactionServiceImpl implements TransactionService {
 
         // Delete all line items categories
         List<TransactionLineItemsEntity> transactionLineItemsEntities = transactionLineItemsRepository.fetchAllTransactionsLineProducts(transactionId);
-        if(!transactionLineItemsEntities.isEmpty()){
+        if (!transactionLineItemsEntities.isEmpty()) {
             int num_of_deletion = transactionLineItemsRepository.deleteAllTransactionLineItemsByTransactionId(transactionId);
             if (num_of_deletion != transactionLineItemsEntities.size()) {
                 log.error("Line items deletion count mismatch during transaction deletion [transactionId={}, expected={}, deleted={}]", transactionId, transactionLineItemsEntities.size(), num_of_deletion);
@@ -623,8 +629,10 @@ public class TransactionServiceImpl implements TransactionService {
         log.debug("Recurrence rule deletion [transactionId={}, ruleFound={}]", transactionId, transactionRecurrenceRuleEntity.isPresent());
 
         BigDecimal revertCurrentBalance = switch (transactionEntity.getCategoryType()) {
-            case INCOME, ADJUSTMENT_PLUS, TRANSFER_FROM -> account.getCurrentBalance().subtract(transactionEntity.getAmountNative());
-            case EXPENSE, ADJUSTMENT_MINUS, TRANSFER_TO -> account.getCurrentBalance().add(transactionEntity.getAmountNative());
+            case INCOME, ADJUSTMENT_PLUS, TRANSFER_FROM ->
+                    account.getCurrentBalance().subtract(transactionEntity.getAmountNative());
+            case EXPENSE, ADJUSTMENT_MINUS, TRANSFER_TO ->
+                    account.getCurrentBalance().add(transactionEntity.getAmountNative());
         };
 
         account.setCurrentBalance(revertCurrentBalance);
@@ -636,6 +644,7 @@ public class TransactionServiceImpl implements TransactionService {
         log.info("Transaction deleted successfully [transactionId={}, userId={}]", transactionId, userId);
         return new TransactionCreateUpdateResponse("Transaction successfully deleted.", transactionEntity.getTransactionId());
     }
+
     // create transaction via AI
     @Override
     @Transactional
@@ -657,7 +666,7 @@ public class TransactionServiceImpl implements TransactionService {
             return new NoSuchAccountFound("No such account exists!");
         });
 
-        if(!account.isActive()){
+        if (!account.isActive()) {
             throw new IllegalStateException("Account is archived, please unarchive it.");
         }
 
@@ -699,7 +708,7 @@ public class TransactionServiceImpl implements TransactionService {
             }
 
             // if error is present
-            if (transactionExtraction.getError() != null && !transactionExtraction.getError().contains("null")&& !transactionExtraction.getError().isBlank()) {
+            if (transactionExtraction.getError() != null && !transactionExtraction.getError().contains("null") && !transactionExtraction.getError().isBlank()) {
                 log.info("AI extraction returned an error for userId={}: {}", userId, transactionExtraction.getError());
 
                 MessageHistoryEntity messageHistoryEntity = MessageHistoryEntity.builder()
@@ -785,5 +794,106 @@ public class TransactionServiceImpl implements TransactionService {
     }
 
 
+    @Override
+    public TransactionPageResponse getTransactions(UUID userId) {
 
+        long startTime = System.currentTimeMillis();
+        log.info("Fetching transactions for transaction page [userId={}]", userId);
+
+        List<TransactionEntity> transactionEntities = transactionRepository.fetchAllUserTransactionsJoin(userId);
+        log.debug("Fetched transactions [userId={}, count={}]", userId, transactionEntities.size());
+
+        List<UUID> allTransactionIds = transactionEntities.stream()
+                .map(TransactionEntity::getTransactionId).toList();
+        List<TransactionLineItemsEntity> transactionLineItemsEntities = transactionLineItemsRepository.fetchAllTransactionsLineProductsWithIn(allTransactionIds);
+        log.debug("Fetched transaction line items [userId={}, count={}]", userId, transactionLineItemsEntities.size());
+
+        List<AccountEntity> accountEntityList = accountRepository.getUnArchivedAccounts(userId);
+        log.debug("Fetched unarchived accounts [userId={}, count={}]", userId, accountEntityList.size());
+
+        List<CategoryEntity> categoryEntityList = categoryRepository.fetchUsersAndDefaultCategories(true, userId);
+        log.debug("Fetched user and default categories [userId={}, count={}]", userId, categoryEntityList.size());
+
+        // use those transaction ids to fetch all corresponding rows from the table transaction_categories, which contains relation between transaction and its catefories
+        List<TransactionCategoriesEntity> transactionCategoriesEntities = transactionCategoriesRepository.fetchAllTransactionCategoryIdsInWithJoin(allTransactionIds);
+        log.debug("Fetched transaction-category relations [userId={}, count={}]", userId, transactionCategoriesEntities.size());
+
+        // making map for faster processing, we now have map of transaction ids - list of category names
+        Map<UUID, Set<String>> transactionCategoryMap = transactionCategoriesEntities.stream()
+                .collect(Collectors.groupingBy(
+                        tc -> tc.getId().getTransactionId(),
+                        Collectors.mapping(tc -> tc.getCategory().getName(), Collectors.toSet())
+                ));
+        log.debug("Built transaction-category map [userId={}, transactionsWithCategories={}, totalTransactions={}]",
+                userId, transactionCategoryMap.size(), allTransactionIds.size());
+
+        List<PartialAccount> listAccs = accountEntityList.stream().map(x-> PartialAccount.builder().accountName(x.getName()).accountId(x.getAccountId()).build()).toList();
+        List<String> autoComList = transactionLineItemsEntities.stream().map(TransactionLineItemsEntity::getProductName).collect(  Collectors.toSet()).stream().toList();
+        log.debug("Built accounts and autocomplete lists [userId={}, accounts={}, autoCompleteProducts={}]",
+                userId, listAccs.size(), autoComList.size());
+
+        List<TransactionInformationEnriched> transactionInformationEnrichedList = transactionEntities.stream()
+                .map(x->TransactionInformationEnriched.builder()
+                        .transactionId(x.getTransactionId())
+                        .name(x.getName())
+                        .description(x.getDescription())
+                        .amount(x.getAmount())
+                        .currency(x.getAccount().getCurrency())
+                        .categoryType(x.getCategoryType())
+                        .createdAt(x.getCreatedAt())
+                        .categories(transactionCategoryMap.getOrDefault(x.getTransactionId(), Set.of()).stream().toList())
+                        .accountName(x.getAccount().getName())
+                        .accountId(x.getAccount().getAccountId()).build())
+                .toList();
+        log.debug("Enriched transactions [userId={}, count={}]", userId, transactionInformationEnrichedList.size());
+
+        Map<UUID,TransactionInformationEnriched> informationEnrichedMap = transactionInformationEnrichedList.stream()
+                .collect(Collectors.toMap(x->x.getTransactionId(), x->x));
+
+        List<TransactionRecurrenceRuleEntity> transactionRecurrenceRuleEntityList = transactionRecurrenceRuleRepository.fetchAllUserRules(userId);
+        log.debug("Fetched recurrence rules [userId={}, count={}]", userId, transactionRecurrenceRuleEntityList.size());
+
+        List<TransactionRecurrenceInformationEnriched> transactionRecurrenceInformationEnrich = transactionRecurrenceRuleEntityList.stream()
+                .map(x -> {
+                    TransactionEntity sourceTransaction = x.getSourceTransaction();
+                    TransactionInformationEnriched enrichedSource = informationEnrichedMap.get(sourceTransaction.getTransactionId());
+
+                    // default: if the source transaction isn't in the fetched list, fall back to its own account
+                    if (enrichedSource == null) {
+                        log.warn("Recurrence rule source transaction not found in user's transactions, using its own account [userId={}, recurrenceRuleId={}, sourceTransactionId={}]",
+                                userId, x.getRecurrenceRuleId(), sourceTransaction.getTransactionId());
+                    }
+
+                    return TransactionRecurrenceInformationEnriched.builder()
+                            .name(sourceTransaction.getName())
+                            .description(sourceTransaction.getDescription())
+                            .recurrenceRuleId(x.getRecurrenceRuleId())
+                            .recurrenceUnit(x.getRecurrenceUnit())
+                            .intervalCount(x.getIntervalCount())
+                            .lastRunDate(x.getLastRunDate())
+                            .maxOccurrences(x.getMaxOccurrences())
+                            .occurrencesGenerated(x.getOccurrencesGenerated())
+                            .nextRunDate(x.getNextRunDate())
+                            .accountName(enrichedSource != null ? enrichedSource.getAccountName() : "Unknown")
+                            .accountId(enrichedSource != null ? enrichedSource.getAccountId() : UUID.randomUUID())
+                            .originalTransactionId(sourceTransaction.getTransactionId())
+                            .build();
+                }).toList();
+        log.debug("Enriched recurrence rules [userId={}, count={}]", userId, transactionRecurrenceInformationEnrich.size());
+
+        TransactionPageResponse response = TransactionPageResponse.builder().accounts(listAccs).autoCompleteProducts(autoComList)
+                .transactions(transactionInformationEnrichedList)
+                .recurrenceTransactions(transactionRecurrenceInformationEnrich)
+                .categoryInformationList(categoryMapper.fromListOfCategoryEntityToListOfCategoryInformation(categoryEntityList)).build();
+
+        log.info("Transaction page built [userId={}, transactions={}, recurrenceRules={}, accounts={}, categories={}, durationMs={}]",
+                userId,
+                transactionInformationEnrichedList.size(),
+                transactionRecurrenceInformationEnrich.size(),
+                listAccs.size(),
+                categoryEntityList.size(),
+                System.currentTimeMillis() - startTime);
+
+        return response;
+    }
 }

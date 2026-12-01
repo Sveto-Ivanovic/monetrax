@@ -15,10 +15,7 @@ import com.monetrax.monetrax.common.exception.ErrorResponse;
 import com.monetrax.monetrax.common.exception.GlobalExceptionHandler;
 import com.monetrax.monetrax.transactions.dto.*;
 import com.monetrax.monetrax.transactions.entity.AdjustmentKind;
-import com.monetrax.monetrax.transactions.repository.TransactionAdditionalInfoRepository;
-import com.monetrax.monetrax.transactions.repository.TransactionCategoriesRepository;
-import com.monetrax.monetrax.transactions.repository.TransactionLineItemsRepository;
-import com.monetrax.monetrax.transactions.repository.TransactionRepository;
+import com.monetrax.monetrax.transactions.repository.*;
 import com.monetrax.monetrax.user.dto.UserCreation;
 import com.monetrax.monetrax.user.dto.UserInformation;
 import com.monetrax.monetrax.user.repository.UserRepository;
@@ -74,6 +71,9 @@ public class TransactionControllerIntegrationTest {
 
     @Autowired
     private RefreshTokenRepository refreshTokenRepository;
+
+    @Autowired
+    private TransactionRecurrenceRuleRepository transactionRecurrenceRuleRepository;
 
     @Autowired
     private UserRepository userRepository;
@@ -180,6 +180,7 @@ public class TransactionControllerIntegrationTest {
     @AfterEach
     void cleanChanges() {
         refreshTokenRepository.deleteAll();
+        transactionRecurrenceRuleRepository.deleteAll();   // must come before transactions
         transactionAdditionalInfoRepository.deleteAll();
         transactionLineItemsRepository.deleteAll();
         transactionCategoriesRepository.deleteAll();
@@ -534,5 +535,136 @@ public class TransactionControllerIntegrationTest {
 
         assertNotNull(resRulesAfterDelete.getBody());
         assertTrue(resRulesAfterDelete.getBody().getList().isEmpty());
+    }
+
+    @Test
+    public void createTransactionsAndFetchTransactionPageSuccessIT() {
+        String baseUrl = "http://localhost:" + port;
+        HttpHeaders headers = authHeaders();
+
+        // transaction 1: expense, two categories, one line item (feeds autocomplete)
+        var utilities = this.listOfAllAvailableCategories.stream()
+                .filter(x -> x.getName().equals("Utilities"))
+                .findFirst()
+                .orElseThrow();
+
+        List<RequestedCategoryInformation> expenseCategories = new ArrayList<>();
+        expenseCategories.add(new RequestedCategoryInformation(
+                this.listOfCategoriesThatAreNotDefault.get(0).getCategoryId(),
+                this.listOfCategoriesThatAreNotDefault.get(0).getName()));
+        expenseCategories.add(new RequestedCategoryInformation(utilities.getCategoryId(), utilities.getName()));
+
+        TransactionCreate expenseTransaction = TransactionCreate.builder()
+                .name("Voli Store Purchase")
+                .description("Everyday supplies purchase at Voli store.")
+                .amount(new BigDecimal("3.00"))
+                .currency(this.accountCurrency)
+                .categories(expenseCategories)
+                .additionalInfo(List.of())
+                .lineInformation(List.of(TransactionLineItemsCreate.builder()
+                        .productName("Coca cola 1.5L")
+                        .amount(new BigDecimal("3.00"))
+                        .build()))
+                .build();
+
+        // transaction 2: income, one category, with a monthly recurrence rule
+        List<RequestedCategoryInformation> incomeCategories = new ArrayList<>();
+        incomeCategories.add(new RequestedCategoryInformation(
+                this.listOfCategoriesThatAreNotDefault.get(1).getCategoryId(),
+                this.listOfCategoriesThatAreNotDefault.get(1).getName()));
+
+        TransactionCreate recurringIncomeTransaction = TransactionCreate.builder()
+                .name("Monthly payday")
+                .description("Recurring monthly income.")
+                .amount(new BigDecimal("900.00"))
+                .currency(this.accountCurrency)
+                .categories(incomeCategories)
+                .additionalInfo(List.of())
+                .lineInformation(List.of())
+                .transactionRecurrenceRule(TransactionRecurrenceRule.builder()
+                        .ruleType(TransactionRecurrenceType.MONTH)
+                        .recurrenceNum(1)
+                        .maxNumOfOccurrencesAllowed(12)
+                        .build())
+                .build();
+
+        ResponseEntity<TransactionCreateUpdateResponse> resCreate1 = restTemplate.exchange(
+                baseUrl + "/transactions/account/" + this.accountId + "/transaction/create",
+                HttpMethod.POST, new HttpEntity<>(expenseTransaction, headers), TransactionCreateUpdateResponse.class);
+        ResponseEntity<TransactionCreateUpdateResponse> resCreate2 = restTemplate.exchange(
+                baseUrl + "/transactions/account/" + this.accountId + "/transaction/create",
+                HttpMethod.POST, new HttpEntity<>(recurringIncomeTransaction, headers), TransactionCreateUpdateResponse.class);
+
+        assertNotNull(resCreate1.getBody());
+        assertNotNull(resCreate2.getBody());
+        UUID expenseTransactionId = resCreate1.getBody().getTransactionId();
+        UUID recurringTransactionId = resCreate2.getBody().getTransactionId();
+        assertNotNull(expenseTransactionId);
+        assertNotNull(recurringTransactionId);
+
+        // fetch the page
+        HttpEntity<String> entityGet = new HttpEntity<>(headers);
+        ResponseEntity<TransactionPageResponse> resPage = restTemplate.exchange(
+                baseUrl + "/transactions/page/fetch",
+                HttpMethod.GET, entityGet, TransactionPageResponse.class);
+
+        assertEquals(200, resPage.getStatusCode().value());
+        TransactionPageResponse page = resPage.getBody();
+        assertNotNull(page);
+
+        // accounts
+        assertEquals(1, page.getAccounts().size());
+        assertEquals(this.accountId, page.getAccounts().get(0).getAccountId());
+        assertEquals("General Tracking Account", page.getAccounts().get(0).getAccountName());
+
+        // transactions
+        assertEquals(2, page.getTransactions().size());
+
+        var fetchedExpense = page.getTransactions().stream()
+                .filter(x -> x.getTransactionId().equals(expenseTransactionId))
+                .findFirst()
+                .orElseThrow();
+        assertEquals("Voli Store Purchase", fetchedExpense.getName());
+        assertEquals(0, new BigDecimal("3.00").compareTo(fetchedExpense.getAmount()));
+        assertEquals(this.accountId, fetchedExpense.getAccountId());
+        assertEquals(this.accountCurrency, fetchedExpense.getCurrency());
+        assertEquals(2, fetchedExpense.getCategories().size());
+        assertTrue(fetchedExpense.getCategories().contains(this.listOfCategoriesThatAreNotDefault.get(0).getName()));
+        assertTrue(fetchedExpense.getCategories().contains("Utilities"));
+
+        var fetchedIncome = page.getTransactions().stream()
+                .filter(x -> x.getTransactionId().equals(recurringTransactionId))
+                .findFirst()
+                .orElseThrow();
+        assertEquals("Monthly payday", fetchedIncome.getName());
+        assertEquals(0, new BigDecimal("900.00").compareTo(fetchedIncome.getAmount()));
+        assertEquals(1, fetchedIncome.getCategories().size());
+        assertEquals(this.listOfCategoriesThatAreNotDefault.get(1).getName(), fetchedIncome.getCategories().get(0));
+
+        // autocomplete products come from line items
+        assertEquals(1, page.getAutoCompleteProducts().size());
+        assertTrue(page.getAutoCompleteProducts().contains("Coca cola 1.5L"));
+
+        // recurrence rules
+        assertEquals(1, page.getRecurrenceTransactions().size());
+        var fetchedRule = page.getRecurrenceTransactions().get(0);
+        assertNotNull(fetchedRule.getRecurrenceRuleId());
+        assertEquals(recurringTransactionId, fetchedRule.getOriginalTransactionId());
+        assertEquals("Monthly payday", fetchedRule.getName());
+        assertEquals(this.accountId, fetchedRule.getAccountId());
+        assertEquals("General Tracking Account", fetchedRule.getAccountName());
+        assertEquals(TransactionRecurrenceType.MONTH, fetchedRule.getRecurrenceUnit());
+        assertEquals(1, fetchedRule.getIntervalCount());
+        assertEquals(12, fetchedRule.getMaxOccurrences());
+        assertEquals(0, fetchedRule.getOccurrencesGenerated());
+        assertEquals(LocalDate.now(ZoneOffset.UTC).plusMonths(1), fetchedRule.getNextRunDate());
+
+        // categories available for the user (custom + default) are returned
+        assertFalse(page.getCategoryInformationList().isEmpty());
+        var returnedCategoryIds = page.getCategoryInformationList().stream()
+                .map(CategoryInformation::getCategoryId)
+                .collect(Collectors.toSet());
+        assertTrue(returnedCategoryIds.contains(this.listOfCategoriesThatAreNotDefault.get(0).getCategoryId()));
+        assertTrue(returnedCategoryIds.contains(this.listOfCategoriesThatAreNotDefault.get(1).getCategoryId()));
     }
 }

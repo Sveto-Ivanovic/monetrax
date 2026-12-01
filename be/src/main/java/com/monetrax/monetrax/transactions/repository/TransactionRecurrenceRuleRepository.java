@@ -25,6 +25,10 @@ public interface TransactionRecurrenceRuleRepository extends JpaRepository<Trans
     Optional<TransactionRecurrenceRuleEntity> fetchTransactionRule(UUID transactionId, UUID transactionRuleId);
 
 
+    @Query("Select t from TransactionRecurrenceRuleEntity t JOIN FETCH t.sourceTransaction st where st.user.userId = ?1")
+    public List<TransactionRecurrenceRuleEntity> fetchAllUserRules(UUID userId);
+
+
     @Query("Select count(t) from TransactionRecurrenceRuleEntity t where t.sourceTransaction.transactionId in ?1")
     int countTransactionRecurrenceRulesThatUseCategoryBasedOnTransactions(List<UUID> transactionId);
 }

@@ -200,4 +200,18 @@ public class TransactionController {
         }
     }
 
+    @GetMapping("/page/fetch")
+    public ResponseEntity<TransactionPageResponse> getTransactions(@AuthenticationPrincipal CustomUserDetails customUserDetails) {
+        UUID userId = UUID.fromString(customUserDetails.getUserId());
+        log.info("Endpoint called: GET /transactions/page/fetch [userId={}]", userId);
+        try {
+            TransactionPageResponse response = transactionService.getTransactions(userId);
+            log.debug("GET /transactions/page/fetch succeeded [userId={}]", userId);
+            return ResponseEntity.ok().body(response);
+        } catch (Exception e) {
+            log.error("GET /transactions/page/fetch failed [userId={}]", userId, e);
+            throw e;
+        }
+    }
+
 }
