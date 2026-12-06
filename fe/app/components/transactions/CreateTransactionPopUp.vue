@@ -22,7 +22,11 @@ const props = withDefaults(
   defineProps<{
     categories?: Category[];
     disabled: boolean;
-    accountId: string;
+    accountId?: string;
+    accountProps?: {
+      accountId: string;
+      accountName: string;
+    }[];
   }>(),
   {
     disabled: false
@@ -203,6 +207,12 @@ const createTransactionErr = ref('')
 const open = ref(false)
 const queryCLient = useQueryClient()
 
+const selectedAccountId = ref({
+  accountId: props.accountProps?.[0]?.accountId ?? props.accountId ?? '',
+  accountName: props.accountProps?.[0]?.accountName ?? ''
+})
+
+
 async function onSubmit(event: FormSubmitEvent<Schema>) {
   createTransactionErr.value = ''
   loadingBut.value = true
@@ -229,13 +239,20 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
   }
 
   try {
-    const res = await createTransactionMutation.mutateAsync({ req: transactionCreate, account_id: props.accountId })
+    const res = await createTransactionMutation.mutateAsync({ req: transactionCreate, account_id: selectedAccountId.value.accountId })
 
     open.value = false
     const yesterday = now(selectedTimezone).subtract({ days: 1 })
-  await queryCLient.invalidateQueries({
-    queryKey: ['account', 'get', props.accountId, 'transactions'],
-  })
+    await queryCLient.invalidateQueries({
+      queryKey: ['account', 'get', selectedAccountId.value.accountId, 'transactions'],
+    })
+    await queryCLient.invalidateQueries({
+      queryKey: ['transactions', 'page'],
+    })
+
+    await queryCLient.invalidateQueries({
+      queryKey: ['dashboard', 'analytics'],
+    })
 
     Object.assign(state, {
       name: '',
@@ -265,6 +282,7 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
     loadingBut.value = false
   }
 
+
 }
 </script>
 
@@ -275,10 +293,10 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
 
     <template #content="{ close }">
       <div class="form-wrapper">
-          <div v-if="createTransactionErr" class="form-error" role="alert">
-    <UIcon name="i-lucide-circle-alert" class="form-error-icon" />
-    <span class="form-error-text">{{ createTransactionErr }}</span>
-  </div>
+        <div v-if="createTransactionErr" class="form-error" role="alert">
+          <UIcon name="i-lucide-circle-alert" class="form-error-icon" />
+          <span class="form-error-text">{{ createTransactionErr }}</span>
+        </div>
 
 
         <div class="form-creation-header">
@@ -286,6 +304,15 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
 
           <UButton icon="i-lucide-x" color="neutral" variant="ghost" size="sm" aria-label="Close" @click="close" />
         </div>
+
+
+        <div v-if="props.accountProps && props.accountProps.length > 0" style="padding-bottom: 15px;">
+          <UFormField label="Select Account" name="accountId">
+            <USelectMenu v-model="selectedAccountId" :items="props.accountProps" label-key="accountName" class="w-full"
+              placeholder="Select account" />
+          </UFormField>
+        </div>
+
 
         <UForm :schema="schema" :state="state" class="space-y-4" @submit="onSubmit">
           <UFormField label="Transaction Name" name="name">
@@ -333,7 +360,7 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
             </UFormField>
 
             <UFormField label="Time of Transaction" name="customCreationTime">
-              <UInputTime v-model="state.customCreationTime" :hour-cycle="24"/>
+              <UInputTime v-model="state.customCreationTime" :hour-cycle="24" />
             </UFormField>
           </div>
 
@@ -652,6 +679,7 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
   cursor: not-allowed;
   opacity: 0.7;
 }
+
 .form-error {
   display: flex;
   flex-direction: row;

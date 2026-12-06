@@ -28,6 +28,8 @@ function getItems(state: 'collapsed' | 'expanded') {
             { label: 'Accounts', icon: 'i-lucide-wallet', to: '/accounts' },
             { label: 'Categories', icon: 'i-lucide-tags', to: '/categories' },
             { label: 'Alerts', icon: 'i-lucide-bell', to: '/alerts' },
+            { label: 'Transactions', icon: 'i-lucide-credit-card', to: '/transactions' },
+            
         ]
     ] satisfies NavigationMenuItem[][]
 }
@@ -66,7 +68,9 @@ const labels = useBreadcrumbs();
 
 const items = computed<BreadcrumbItem[]>(() => {
     console.log('Current route path:', route.path)
-    const segments = route.path.split('/').filter(x => x !== '')
+    let segments = route.path.split('/').filter(x => x !== '')
+    console.log('Breadcrumb segments:', segments)
+    segments = segments.filter((segment) => segment !== 'analytics') // Exclude 'dashboard' from breadcrumbs
 
     return segments.map((segment, i) => ({
         label: labels.value[segment]?.label ?? segment,

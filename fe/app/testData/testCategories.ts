@@ -1,0 +1,67 @@
+export const testCat = {
+  categories: [
+    {
+      categoryId: 'a1b2c3d4-0001-4a5b-8c6d-111111111111',
+      categoryType: 'INCOME',
+      name: 'Salary',
+      description: 'Monthly salary from primary employer',
+      defaultCategory: true,
+    },
+    {
+      categoryId: 'a1b2c3d4-0002-4a5b-8c6d-222222222222',
+      categoryType: 'INCOME',
+      name: 'Freelance',
+      description: 'Side projects and contract work',
+      defaultCategory: false,
+    },
+    {
+      categoryId: 'a1b2c3d4-0003-4a5b-8c6d-333333333333',
+      categoryType: 'EXPENSE',
+      name: 'Groceries',
+      description: 'Supermarket and food shopping',
+      defaultCategory: true,
+    },
+    {
+      categoryId: 'a1b2c3d4-0004-4a5b-8c6d-444444444444',
+      categoryType: 'EXPENSE',
+      name: 'Rent',
+      description: 'Monthly housing rent',
+      defaultCategory: false,
+    },
+    {
+      categoryId: 'a1b2c3d4-0005-4a5b-8c6d-555555555555',
+      categoryType: 'EXPENSE',
+      name: 'Entertainment',
+      description: 'Movies, games, subscriptions',
+      defaultCategory: false,
+    },
+    {
+      categoryId: 'a1b2c3d4-0006-4a5b-8c6d-666666666666',
+      categoryType: 'TRANSFER_FROM',
+      name: 'Transfer From Account',
+      description: 'Money moved out of this account',
+      defaultCategory: true,
+    },
+    {
+      categoryId: 'a1b2c3d4-0007-4a5b-8c6d-777777777777',
+      categoryType: 'TRANSFER_TO',
+      name: 'Transfer To Account',
+      description: 'Money moved into this account',
+      defaultCategory: true,
+    },
+    {
+      categoryId: 'a1b2c3d4-0008-4a5b-8c6d-888888888888',
+      categoryType: 'ADJUSTMENT_PLUS',
+      name: 'Balance Adjustment (+)',
+      description: 'Manual correction that increases the balance',
+      defaultCategory: true,
+    },
+    {
+      categoryId: 'a1b2c3d4-0009-4a5b-8c6d-999999999999',
+      categoryType: 'ADJUSTMENT_MINUS',
+      name: 'Balance Adjustment (-)',
+      description: 'Manual correction that decreases the balance',
+      defaultCategory: true,
+    },
+  ],
+};

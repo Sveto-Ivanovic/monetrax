@@ -1,318 +1,370 @@
+<script setup lang="ts">
+import { getPaginationRowModel } from '@tanstack/vue-table';
+import {
+  getTransactionColumns,
+  getRecurringTransactionColumns
+} from '../utilis/tables/transactionPageCols.ts';
+import type {
+  ColTypes,
+  RecurringColTypes,
+} from '../utilis/tables/transactionPageCols.ts';
+import type { DropdownMenuItem, TableColumn, ContextMenuItem } from '@nuxt/ui';
+import type { TableRow } from '@nuxt/ui';
+import { formatCurrency } from '~/utilis/formaters/balanceFormater.ts';
+import { formatDateTime } from '~/utilis/formaters/dateTimeFormater.ts';
+import CreateTransactionPopUp from '~/components/transactions/CreateTransactionPopUp.vue';
+import { useUserStore } from '~/store/user/index.ts';
+import { utcToZoned } from '~/utilis/timezoneUtilis/convertTimezone.ts';
+import { apiRouter } from '~/services/serviceWrapper.ts';
+import { getErrorMessage } from '~/utilis/getErrormessage.ts';
+import AppLoading from '~/components/loading/AppLoading.vue';
+import { useQueryClient } from '@tanstack/vue-query';
 
+const transactionApi = apiRouter.transactionApi();
+const { data, isLoading, isError, error, refetch } = transactionApi.fetchPageTransactions();
+
+const errorMessage = computed(() =>
+  error.value ? getErrorMessage(error.value) : ""
+);
+const userStore = useUserStore();
+
+const selectedTimezone = computed(() => userStore.selectedTimeZone ?? 'UTC');
+const itemsTab = [
+  {
+    label: 'Transactions',
+    slot: 'transactions',
+  },
+  {
+    label: 'Recurring Transactions',
+    slot: 'recurring',
+  },
+];
+
+const globalFilter = ref('');
+
+let tableTransactions = computed<ColTypes[]>(() => {
+  const transactions = data.value?.transactions ?? [];
+
+  if (!transactions || transactions.length === 0) {
+    return [];
+  }
+  return transactions.map((x) => {
+    return {
+      name: x.name,
+      description: x.description,
+      amount: formatCurrency(x.amount, x.currency),
+      categories: x.categories,
+      date: formatDateTime(utcToZoned(x.createdAt, selectedTimezone.value)),
+      categoryType: x.categoryType,
+      rawAmount: x.amount,
+      currency: x.currency,
+      transactionId: x.transactionId,
+      rawDate: utcToZoned(x.createdAt, selectedTimezone.value),
+      accountName: x.accountName,
+      accountId: x.accountId,
+    };
+  });
+});
+
+const existingCategories = computed(() => {
+  const setOfCategories = new Set<string>();
+  const categoryIdsInTheTransactions = data.value?.transactions?.forEach((x) => {
+    const categories = x.categories;
+    categories.forEach((x) => setOfCategories.add(x));
+  });
+  return [...setOfCategories];
+});
+
+
+const transactionDeleteMutation = apiRouter.transactionApi().deleteTransaction()
+const queryClient = useQueryClient();
+const router = useRouter();
+function getRowItems(row: TableRow<ColTypes>): DropdownMenuItem[] {
+  return [
+    { type: 'label', label: 'Actions' },
+    {
+      label: 'Delete Transaction',
+      async onSelect() {
+        console.log('Deleting transaction', row.original.name);
+
+        try {
+          await transactionDeleteMutation.mutateAsync({ transactionId: row.original.transactionId })
+
+          await queryClient.invalidateQueries({ queryKey: ['account', 'get'] })
+          await queryClient.invalidateQueries({ queryKey: ['transactions', 'page'] })
+        } catch (err) {
+          console.log(err)
+        }
+
+      },
+    },
+    {
+      label: 'More Details',
+      onSelect() {
+        console.log('More Details', row.original.name);
+      },
+    },
+    {
+      label: 'Visit Account',
+      onSelect() {
+        console.log('More Details', row.original.name);
+        router.push('/accounts/' + row.original.accountId)
+      },
+    },
+  ];
+}
+
+// here we get tranasction options
+const columns = computed<TableColumn<ColTypes>[]>(() =>
+  getTransactionColumns(getRowItems, selectedTimezone.value, existingCategories.value)
+);
+
+const items = ref<ContextMenuItem[]>([]);
+function onContextmenu(_e: Event, row: TableRow<ColTypes>) {
+  items.value = getRowItems(row);
+}
+const table = useTemplateRef('table');
+
+const pagination = ref({
+  pageIndex: 0,
+  pageSize: 10,
+});
+
+// second table
+
+const globalFilter1 = ref('');
+
+let tableTransactions1 = computed<RecurringColTypes[]>(() => {
+  const transactions = data.value?.recurrenceTransactions ?? [];
+
+  if (!transactions || transactions.length === 0) {
+    return [];
+  }
+  return transactions.map((x) => {
+    return {
+      name: x.name,
+      description: x.description,
+      recurrenceRuleId: x.recurrenceRuleId,
+      recurrenceUnit: x.recurrenceUnit,
+      intervalCount: x.intervalCount,
+      lastRunDate: x.lastRunDate ?? '',
+      rawLastRunDate: x.lastRunDate ?? '',
+      nextRunDate: x.nextRunDate ?? '',
+      rawNextRunDate: x.nextRunDate ?? '',
+      maxOccurrences: x.maxOccurrences,
+      occurrencesGenerated: x.occurrencesGenerated,
+      transactionId: x.originalTransactionId,
+      accountName: x.accountName,
+      accountId: x.accountId,
+      originalTransactionId: x.originalTransactionId,
+    };
+  });
+});
+
+
+function getRowItems1(row: TableRow<RecurringColTypes>): DropdownMenuItem[] {
+  return [
+    { type: 'label', label: 'Actions' },
+    {
+      label: 'Delete Recurring Transaction',
+      async onSelect() {
+        console.log('Deleting transaction', row.original.name);
+      },
+    },
+    {
+      label: 'Visit Original Transaction',
+      onSelect() {
+        console.log('More Details', row.original.name);
+      },
+    },
+    {
+      label: 'Visit Account',
+      onSelect() {
+        console.log('More Details', row.original.name);
+      },
+    },
+  ];
+}
+
+// here we get tranasction options
+const columns1 = computed<TableColumn<RecurringColTypes>[]>(() =>
+  getRecurringTransactionColumns(getRowItems1, selectedTimezone.value)
+);
+
+const items1 = ref<ContextMenuItem[]>([]);
+function onContextmenu1(_e: Event, row: TableRow<RecurringColTypes>) {
+  items1.value = getRowItems1(row);
+}
+const table1 = useTemplateRef('table1');
+
+const pagination1 = ref({
+  pageIndex: 0,
+  pageSize: 10,
+});
+
+
+
+definePageMeta({
+  middleware: ['require-user-info'],
+  layout: 'dashboardlayout'
+})
+</script>
 <template>
-    <div class="transactions">
+  <AppLoading v-if="isLoading" />
 
+  <div v-else-if="isError" class="dashboard-error">
+    <p class="dashboard-error-title">Couldn't load analytics</p>s
+    <p class="dashboard-error-message">{{ errorMessage }}</p>
+    <UButton @click="refetch()">Retry</UButton>
+  </div>
+  <div v-else-if="data" class="transactions-page">
+    <!-- Page header -->
+    <header class="page-header">
+      <div class="page-heading">
+        <h1 class="page-title">Transactions</h1>
+        <p class="page-subtitle">
+          Review your transactions and manage recurring ones.
+        </p>
+      </div>
 
+      <CreateTransactionPopUp :disabled="false" :categories="data.categoryInformationList?.map((x) => { return { categoryId: x.categoryId, name: x.name } })
+        " :accountProps="data.accounts ?? []"></CreateTransactionPopUp>
+    </header>
 
-
-
-
-
-
-
-
-
-
-
-
-
-    <div class="transactions-wrapper">
-
-        <div class="as-left">
-          <span class="s-1">Recent transactions</span>
-          <span class="s-2">A little activity from across your accounts</span>
-        </div>
-
-        <div class="latest-transactions">
-
-
-          <div v-if="fetchedTemplateTest.latestFiveTransactions?.length > 0"
-            v-for="item in fetchedTemplateTest.latestFiveTransactions.slice(0, 5)" class="transaction-list-member">
-
-            <div class="transaction-main-info">
-
-              <div
-                :class="item.categoryKind === 'EXPENSE' || item.categoryKind === 'TRANSFER_TO' || item.categoryKind === 'ADJUSTMENT_MINUS' ? 'down-symbol' : 'up-symbol'">
-                {{ item.categoryKind === 'EXPENSE' || item.categoryKind === 'TRANSFER_TO' || item.categoryKind ===
-                  'ADJUSTMENT_MINUS' ? '▼' : '▲' }}
-              </div>
-
-              <div class="ta-names">
-                <span class="t1">
-                  {{ item.transactionName }}
-                </span>
-                <span class="t2">
-                  {{ 'Account: ' + item.accountName }}
-                </span>
-              </div>
-
-            </div>
-
-            <div class="categories-date">
-
-              <UPopover mode="hover" enable-touch :ui="{
-                content: 'bg-transparent ring-0 border-transparent shadow-none backdrop-blur-md'
-              }
-                ">
-                <span class="category" :style="{
-                  '--category-light': stringToColors(item.categories[0] ?? 'unknown').light,
-                  '--category-dark': stringToColors(item.categories[0] ?? 'unknown').dark,
-                }">
-                  {{ item.categories[0] ?? 'unknown' }}
-                </span>
-
-                <template v-if="item.categories.length > 1" #content>
-                  <HoverCategories :categories="item.categories"></HoverCategories>
-                </template>
-              </UPopover>
-
-
-
-              <div class="cat-date">
-                {{ formatDateTime(utcToZoned(item.dateTimeZone, userStore.selectedTimeZone)) }}
-              </div>
-            </div>
-
-            <div
-              :class="item.categoryKind === 'EXPENSE' || item.categoryKind === 'TRANSFER_TO' || item.categoryKind === 'ADJUSTMENT_MINUS' ? 'transaction-amount-negative' : 'transaction-amount-positive'">
-              {{ item.categoryKind === 'EXPENSE' || item.categoryKind === 'TRANSFER_TO' || item.categoryKind ===
-                'ADJUSTMENT_MINUS' ? '-' + formatCurrency(item.amount, item.currency) : '+' + formatCurrency(item.amount,
-                  item.currency) }}
-            </div>
-
+    <!-- Tables card -->
+    <UCard class="tables-card" :ui="{ body: 'p-0 sm:p-0' }">
+      <UTabs :items="itemsTab" variant="link" :ui="{ root: 'gap-0', list: 'px-4', content: 'w-full' }">
+        <!-- Transactions -->
+        <template #transactions>
+          <div class="toolbar">
+            <UInput v-model="globalFilter" icon="i-lucide-search" class="w-full max-w-sm"
+              placeholder="Filter transactions..." />
+            <UTooltip text="To target a specific category, enter its name followed by *">
+              <UIcon name="i-lucide-info" class="size-5 text-muted cursor-help" />
+            </UTooltip>
           </div>
-          <div v-else class="no-data"> No transactions ... </div>
-        </div>
 
-        </div>
+          <UContextMenu :items="items">
+            <UTable sticky :data="tableTransactions" :columns="columns" class="flex-1" ref="table" :pagination-options="{
+              getPaginationRowModel: getPaginationRowModel(),
+            }" v-model:pagination="pagination" :ui="{ root: 'min-h-[770px]' }" v-model:global-filter="globalFilter"
+              @contextmenu="onContextmenu">
+              <template #expanded="{ row }">
+                <pre>{{ row.original }}</pre>
+              </template>
+            </UTable>
+          </UContextMenu>
 
+          <footer class="table-footer">
+            <span class="text-sm text-muted">
+              {{ table?.tableApi?.getFilteredRowModel().rows.length ?? 0 }}
+              transactions
+            </span>
+            <UPagination :page="(table?.tableApi?.getState().pagination.pageIndex || 0) + 1
+              " :items-per-page="table?.tableApi?.getState().pagination.pageSize
+                  " :total="table?.tableApi?.getFilteredRowModel().rows.length"
+              @update:page="(p) => table?.tableApi?.setPageIndex(p - 1)" />
+          </footer>
+        </template>
 
+        <!-- Recurring -->
+        <template #recurring>
+          <div class="toolbar">
+            <UInput v-model="globalFilter1" icon="i-lucide-search" class="w-full max-w-sm"
+              placeholder="Filter recurring transactions..." />
+          </div>
 
+          <UContextMenu :items="items1">
+            <UTable sticky :data="tableTransactions1" :columns="columns1" class="flex-1" ref="table1"
+              :pagination-options="{
+                getPaginationRowModel: getPaginationRowModel(),
+              }" v-model:pagination="pagination1" :ui="{ root: 'min-h-[770px]' }"
+              v-model:global-filter="globalFilter1" @contextmenu="onContextmenu1">
+              <template #expanded="{ row }">
+                <pre>{{ row.original }}</pre>
+              </template>
+            </UTable>
+          </UContextMenu>
 
-
-
-
-
-    </div>
-
-
-
-
+          <footer class="table-footer">
+            <span class="text-sm text-muted">
+              {{ table1?.tableApi?.getFilteredRowModel().rows.length ?? 0 }}
+              recurring transactions
+            </span>
+            <UPagination :page="(table1?.tableApi?.getState().pagination.pageIndex || 0) + 1
+              " :items-per-page="table1?.tableApi?.getState().pagination.pageSize
+                  " :total="table1?.tableApi?.getFilteredRowModel().rows.length"
+              @update:page="(p) => table1?.tableApi?.setPageIndex(p - 1)" />
+          </footer>
+        </template>
+      </UTabs>
+    </UCard>
+  </div>
 </template>
 
-
-
-
-
-
-<script setup lang="ts">
-import { useUserStore } from '~/store/user';
-import { formatCurrency } from '~/utilis/formaters/balanceFormater';
-import { stringToColors } from '~/utilis/formaters/colorGetter';
-import { formatDateTime } from '~/utilis/formaters/dateTimeFormater';
-import { utcToZoned } from '~/utilis/timezoneUtilis/convertTimezone';
-
-const userStore = useUserStore()
-
-const fetchedTemplateTest ={
-    latestFiveTransactions: [{
-    transactionName: 'Grocery Store',
-    dateTimeZone: '2026-11-15T10:30:00Z',
-    amount: 35.75,
-    currency: 'EUR',
-    categories: ['Groceries', 'Food'],
-    categoryKind: 'EXPENSE',
-    accountName: 'Checking Account'
-  },
-  {
-    transactionName: 'Salary Payment',
-    dateTimeZone: '2026-11-01T09:00:00Z',
-    amount: 2500.00,
-    currency: 'EUR',
-    categories: ['Income', 'Salary'],
-    categoryKind: 'INCOME',
-    accountName: 'Savings Account',
-  },
-  {
-    transactionName: 'Electricity Bill',
-    dateTimeZone: '2026-10-28T14:15:00Z',
-    amount: 75.20,
-    currency: 'EUR',
-    categories: ['Utilities', 'Electricity'],
-    categoryKind: 'EXPENSE',
-    accountName: 'Savings Account',
-  },
-  {
-    transactionName: 'Restaurant Dinner',
-    dateTimeZone: '2026-10-20T19:45:00Z',
-    amount: 60.50,
-    currency: 'EUR',
-    categories: ['Dining', 'Food'],
-    categoryKind: 'EXPENSE',
-    accountName: 'Savings Account',
-  },
-  {
-    transactionName: 'Online Shopping',
-    dateTimeZone: '2026-10-15T16:30:00Z',
-    amount: 120.99,
-    currency: 'EUR',
-    categories: ['Shopping', 'E-commerce'],
-    categoryKind: 'EXPENSE',
-    accountName: 'Savings Account',
-  }]
-}
-
-</script>
-
-
 <style scoped>
-
-.transactions-wrapper {
-  display: flex;
-  flex: 2;
-  flex-direction: column;
-  gap: 16px;
-  min-width: 350px;
-
-
-  padding: 24px;
-  background-color: rgb(255, 255, 255);
-
-  border: 1px solid rgba(0, 0, 0, 0.06);
-  border-radius: 16px;
-
-  box-shadow:
-    0 2px 4px rgba(0, 0, 0, 0.02),
-    0 8px 24px rgba(0, 0, 0, 0.06);
-}
-
-.latest-transactions {
-  display: flex;
-  flex-direction: column;
+.transactions-page {
   width: 100%;
-  min-width: 0;
+  max-width: 1400px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: 24px 16px;
 }
 
-.transaction-list-member {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
+.page-header {
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 1rem;
-  padding: 0.75rem 0.5rem;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.page-title {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--ui-text-highlighted);
+}
+
+.page-subtitle {
+  margin: 4px 0 0;
+  font-size: 0.9rem;
+  color: var(--ui-text-muted);
+}
+
+.tables-card {
+  overflow: hidden;
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 16px;
   border-bottom: 1px solid var(--ui-border);
 }
 
-.transaction-list-member:last-child {
-  border-bottom: none;
-}
-
-.transaction-main-info {
+.table-footer {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
-  min-width: 0;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border-top: 1px solid var(--ui-border);
 }
 
-.down-symbol,
-.up-symbol {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  width: 2rem;
-  height: 2rem;
-  border-radius: 50%;
-  font-size: 0.75rem;
-  line-height: 1;
-}
+@media (max-width: 640px) {
+  .page-header {
+    flex-direction: column;
+    align-items: stretch;
+  }
 
-.down-symbol {
-  background-color: color-mix(in srgb, #ef4444 15%, transparent);
-  color: #ef4444;
-}
-
-.up-symbol {
-  background-color: color-mix(in srgb, #22c55e 15%, transparent);
-  color: #22c55e;
-}
-
-.ta-names {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.t1 {
-  font-size: 0.9rem;
-  font-weight: 600;
-  color: var(--ui-text-highlighted);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.t2 {
-  font-size: 0.75rem;
-  color: var(--ui-text-muted);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.categories-date {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 0.25rem;
-}
-
-.cat-date {
-  font-size: 0.7rem;
-  color: var(--ui-text-muted);
-  white-space: nowrap;
-}
-
-.transaction-amount-negative {
-  min-width: 5rem;
-  text-align: right;
-  font-size: 0.95rem;
-  font-weight: 600;
-  color: red;
-  white-space: nowrap;
-}
-
-.transaction-amount-positive {
-  min-width: 5rem;
-  text-align: right;
-  font-size: 0.95rem;
-  font-weight: 600;
-  color: rgb(34, 150, 5);
-  white-space: nowrap;
-}
-
-.no-data {
-  padding: 1.5rem;
-  text-align: center;
-  color: var(--ui-text-muted);
-  font-size: 0.875rem;
-}
-
-.as-left {
-  display: flex;
-  flex-direction: column;
-}
-
-.s-1 {
-  margin: 0 0 5px;
-  color: #30473e;
-  font-size: 16px;
-  font-weight: 700;
-  letter-spacing: -.2px;
-}
-
-.s-2 {
-  margin: 0;
-  color: #8c9992;
-  font-size: 13px;
+  .table-footer {
+    flex-direction: column;
+    align-items: flex-start;
+  }
 }
 </style>

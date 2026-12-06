@@ -7,6 +7,7 @@ export const useBreadcrumbs = () => {
             categories: { label: 'Categories', icon: 'i-lucide-tags' },
             alerts: { label: 'Alerts', icon: 'i-lucide-bell' },
             profile: { label: 'Profile', icon: 'i-lucide-user' },
+            transactions: { label: 'Transactions', icon: 'i-lucide-credit-card-check' },
         }
     })
 

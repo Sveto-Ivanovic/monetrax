@@ -256,6 +256,13 @@ export function getTransactionColumns(
                 sortButton(column, 'Name'),
                 filterSearchNameDesc(column),
             ]),
+             cell: ({ row }) => {
+                            const name = row.getValue<string>('name');
+                            return h('span', {
+                                title: name,
+                                class: 'line-clamp-3 max-w-70 whitespace-normal wrap-break-word'
+                            }, name);
+                        },
         },
         {
             accessorKey: 'description', enableSorting: true,

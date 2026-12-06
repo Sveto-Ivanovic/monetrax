@@ -59,14 +59,14 @@ const { data: analyticsData, isLoading, isError, error, refetch } =
   analyticsApi.fetchAnalytics(() => accountId as string, appliedRequest);
 
 
-  console.log(analyticsData)
+console.log(analyticsData)
 const errorMessage = computed(() => (error.value ? getErrorMessage(error.value) : ""));
 
 
 function onApply() {
   const next = buildRequest();
   const unchanged = JSON.stringify(next) === JSON.stringify(appliedRequest.value);
-  appliedRequest.value = next; 
+  appliedRequest.value = next;
   if (unchanged) refetch();
 }
 
@@ -229,21 +229,21 @@ function onApply2() {
   ///////////////////////////////////////////////
   const dataIncomeR1 = Object.values(
     extractRangeData(
-      analyticsData.value?.mapDateAmountIncome?? {},
+      analyticsData.value?.mapDateAmountIncome ?? {},
       dateRange1.value.start.toString(),
       dateRange1.value.end.toString()
     )
   ).reduce((sum, x) => (sum = sum + x), 0);
   const dataExpenseR1 = Object.values(
     extractRangeData(
-      analyticsData.value?.mapDateAmountExpense?? {},
+      analyticsData.value?.mapDateAmountExpense ?? {},
       dateRange1.value.start.toString(),
       dateRange1.value.end.toString()
     )
   ).reduce((sum, x) => (sum = sum + x), 0);
   const dataNetR1 = Object.values(
     extractRangeData(
-      analyticsData.value?.mapDateAmountNet?? {},
+      analyticsData.value?.mapDateAmountNet ?? {},
       dateRange1.value.start.toString(),
       dateRange1.value.end.toString()
     )
@@ -515,11 +515,11 @@ definePageMeta({
 <template>
   <AppLoading v-if="isLoading" />
 
-    <div v-else-if="isError" class="dashboard-error">
-        <p class="dashboard-error-title">Couldn't load analytics</p>s
-        <p class="dashboard-error-message">{{ errorMessage }}</p>
-        <UButton @click="refetch()">Retry</UButton>
-    </div>
+  <div v-else-if="isError" class="dashboard-error">
+    <p class="dashboard-error-title">Couldn't load analytics</p>s
+    <p class="dashboard-error-message">{{ errorMessage }}</p>
+    <UButton @click="refetch()">Retry</UButton>
+  </div>
   <div v-else-if="analyticsData" class="acc-analytics-page">
     <!--   Page header     -->
     <div class="acc-analytics-header">
@@ -547,7 +547,8 @@ definePageMeta({
 
         <div class="net-content">
           <span> Amount </span>
-          <span class="net-amount"> {{ formatCurrency(analyticsData?.net ?? 0, analyticsData?.currency ?? 'EUR') }} </span>
+          <span class="net-amount"> {{ formatCurrency(analyticsData?.net ?? 0, analyticsData?.currency ?? 'EUR') }}
+          </span>
         </div>
       </div>
 
@@ -559,7 +560,9 @@ definePageMeta({
 
         <div class="income-content">
           <span> Amount </span>
-          <span class="income-amount"> {{ formatCurrency(analyticsData?.incomeTotal ?? 0, analyticsData?.currency ?? 'EUR') }} </span>
+          <span class="income-amount"> {{ formatCurrency(analyticsData?.incomeTotal ?? 0, analyticsData?.currency ??
+            'EUR')
+            }} </span>
         </div>
       </div>
 
@@ -571,13 +574,15 @@ definePageMeta({
 
         <div class="expense-content">
           <span> Amount </span>
-          <span class="expense-amount"> {{ formatCurrency(analyticsData?.expenseTotal ?? 0, analyticsData?.currency ?? 'EUR') }} </span>
+          <span class="expense-amount"> {{ formatCurrency(analyticsData?.expenseTotal ?? 0, analyticsData?.currency ??
+            'EUR') }} </span>
         </div>
       </div>
     </div>
 
     <div class="state-linechart-and-products">
-      <StateLineChart :income="analyticsData?.income ?? []" :expense="analyticsData?.expense ?? []" :currency="analyticsData?.currency ?? 'EUR'" />
+      <StateLineChart :income="analyticsData?.income ?? []" :expense="analyticsData?.expense ?? []"
+        :currency="analyticsData?.currency ?? 'EUR'" />
       <AllProducts :products="analyticsData?.productsList ?? []" :currency="analyticsData?.currency ?? 'EUR'" />
     </div>
 
@@ -602,15 +607,21 @@ definePageMeta({
           </UTable>
         </UContextMenu>
 
-        <div class="flex justify-end border-t border-default pt-4 px-4">
-          <UPagination :page="(table?.tableApi?.getState().pagination.pageIndex || 0) + 1
-            " :items-per-page="table?.tableApi?.getState().pagination.pageSize"
+
+        <footer class="table-footer">
+          <span class="text-sm text-muted">
+            {{ table?.tableApi?.getFilteredRowModel().rows.length ?? 0 }}
+            transactions
+          </span>
+          <UPagination :page="(table?.tableApi?.getState().pagination.pageIndex || 0) + 1"
+            :items-per-page="table?.tableApi?.getState().pagination.pageSize"
             :total="table?.tableApi?.getFilteredRowModel().rows.length"
             @update:page="(p) => table?.tableApi?.setPageIndex(p - 1)" />
-        </div>
+        </footer>
       </div>
 
-      <IncomeExpensePieCharts :currency="'EUR'" :categoryStateListExpense="analyticsData?.categoryStateListExpense ?? []"
+      <IncomeExpensePieCharts :currency="'EUR'"
+        :categoryStateListExpense="analyticsData?.categoryStateListExpense ?? []"
         :categoryStateListIncome="analyticsData?.categoryStateListIncome ?? []" />
     </div>
 
@@ -727,7 +738,8 @@ definePageMeta({
           </div>
 
           <DoubleProductShow :products1="productRef && productRef.dateR1 ? productRef.dateR1 : []"
-            :currency="analyticsData?.currency ?? 'EUR'" :products2="productRef && productRef.dateR2 ? productRef.dateR2 : []" />
+            :currency="analyticsData?.currency ?? 'EUR'"
+            :products2="productRef && productRef.dateR2 ? productRef.dateR2 : []" />
         </div>
       </div>
     </div>
@@ -926,6 +938,17 @@ definePageMeta({
     padding: 12px;
     border-radius: 10px;
   }
+}
+
+.table-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  border-top: 1px solid var(--ui-border);
+  background: var(--ui-bg-muted);
 }
 
 .seperator {

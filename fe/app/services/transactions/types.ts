@@ -63,3 +63,44 @@ export interface TransactionCreateUpdateResponse {
   msg: string;
   transactionId: string;
 }
+
+export interface PartialAccount {
+  accountName: string;
+  accountId: string;
+}
+
+export interface TransactionInformationEnriched {
+  transactionId: string;
+  name: string;
+  description: string;
+  amount: number;
+  currency: string;
+  categoryType: CategoryKind;
+  createdAt: string;
+  categories: string[];
+  accountName: string;
+  accountId: string;
+}
+
+export interface TransactionRecurrenceInformationEnriched {
+  name: string;
+  description: string;
+  recurrenceRuleId: string;
+  recurrenceUnit: TransactionRecurrenceType;
+  intervalCount: number;
+  lastRunDate: string;
+  maxOccurrences: number;
+  occurrencesGenerated: number;
+  nextRunDate: string;
+  accountName: string;
+  accountId: string;
+  originalTransactionId: string;
+}
+
+export interface TransactionPageResponse {
+  accounts: PartialAccount[];
+  autoCompleteProducts: string[];
+  transactions: TransactionInformationEnriched[];
+  recurrenceTransactions: TransactionRecurrenceInformationEnriched[];
+  categoryInformationList: CategoryInformation[];
+}
