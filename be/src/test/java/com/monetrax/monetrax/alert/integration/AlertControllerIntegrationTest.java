@@ -555,4 +555,111 @@ public class AlertControllerIntegrationTest {
     }
 
 
+    @Test
+    public void fetchAlertPageDataWithAlertsSuccessIT() {
+        String baseUrl = "http://localhost:" + port;
+        HttpHeaders headers = authHeaders();
+
+        AlertConditionCreation conditionCreation = AlertConditionCreation.builder()
+                .categoryId(this.categoryGroceriesId)
+                .ruleType(RuleType.GREATER_OR_EQUAL)
+                .limitValueLowOrEqual(new BigDecimal("50.00"))
+                .build();
+
+        AlertConditionCreation conditionCreation2 = AlertConditionCreation.builder()
+                .categoryId(this.categoryUtilitesId)
+                .ruleType(RuleType.GREATER_OR_EQUAL)
+                .limitValueLowOrEqual(new BigDecimal("300.00"))
+                .build();
+
+        AlertCreate alertCreate = AlertCreate.builder()
+                .name("Groceries/Utilities Page Alert")
+                .description("Alert used to verify the alert page data endpoint.")
+                .dateFrom(OffsetDateTime.now(ZoneOffset.UTC).minusDays(3))
+                .dateTo(OffsetDateTime.now(ZoneOffset.UTC).plusDays(30))
+                .filtersToCreate(List.of(conditionCreation, conditionCreation2))
+                .build();
+
+        HttpEntity<AlertCreate> entityPost = new HttpEntity<>(alertCreate, headers);
+        ResponseEntity<AlertCreateUpdateDeleteResponse> createRes = restTemplate.exchange(
+                baseUrl + "/alerts/account/" + this.accountId + "/alert/create",
+                HttpMethod.POST, entityPost, AlertCreateUpdateDeleteResponse.class);
+
+        AlertCreateUpdateDeleteResponse createResponse = createRes.getBody();
+        assertNotNull(createResponse);
+        UUID alertId = createResponse.getId();
+        assertNotNull(alertId);
+
+        HttpEntity<String> entityGet = new HttpEntity<>(headers);
+        ResponseEntity<AllAlertsResponse> resGet = restTemplate.exchange(
+                baseUrl + "/alerts/page/fetch",
+                HttpMethod.GET, entityGet, AllAlertsResponse.class);
+
+        assertEquals(HttpStatus.OK, resGet.getStatusCode());
+
+        AllAlertsResponse pageData = resGet.getBody();
+        assertNotNull(pageData);
+
+        // alerts
+        assertEquals(1, pageData.getAlerts().size());
+        var fetchedAlert = pageData.getAlerts().get(0);
+        assertEquals(alertId, fetchedAlert.getAlertId());
+        assertEquals(alertCreate.getName(), fetchedAlert.getName());
+        assertEquals(2, fetchedAlert.getFilters().size());
+        assertTrue(fetchedAlert.isActive());
+
+        assertEquals(
+                new BigDecimal("370.85"),
+                fetchedAlert.getAlertStates().stream()
+                        .filter(x -> x.getCategoryId().equals(this.categoryUtilitesId))
+                        .findFirst()
+                        .get()
+                        .getAmount()
+        );
+        assertEquals(
+                new BigDecimal("50.50"),
+                fetchedAlert.getAlertStates().stream()
+                        .filter(x -> x.getCategoryId().equals(this.categoryGroceriesId))
+                        .findFirst()
+                        .get()
+                        .getAmount()
+        );
+
+        // accounts
+        assertEquals(1, pageData.getAccounts().size());
+        assertEquals(this.accountId, pageData.getAccounts().get(0).getAccountId());
+        assertEquals("General Tracking Account", pageData.getAccounts().get(0).getAccountName());
+
+        // categories available to the user (default + custom)
+        assertFalse(pageData.getCategoryInformationList().isEmpty());
+        assertTrue(pageData.getCategoryInformationList().stream()
+                .anyMatch(c -> c.getCategoryId().equals(this.categoryGroceriesId)));
+        assertTrue(pageData.getCategoryInformationList().stream()
+                .anyMatch(c -> c.getCategoryId().equals(this.categoryUtilitesId)));
+    }
+
+    @Test
+    public void fetchAlertPageDataWithoutAlertsSuccessIT() {
+        String baseUrl = "http://localhost:" + port;
+        HttpHeaders headers = authHeaders();
+
+        // @AfterEach wipes alerts, so the user has an account but no alerts here
+        HttpEntity<String> entityGet = new HttpEntity<>(headers);
+        ResponseEntity<AllAlertsResponse> resGet = restTemplate.exchange(
+                baseUrl + "/alerts/page/fetch",
+                HttpMethod.GET, entityGet, AllAlertsResponse.class);
+
+        assertEquals(HttpStatus.OK, resGet.getStatusCode());
+
+        AllAlertsResponse pageData = resGet.getBody();
+        assertNotNull(pageData);
+
+        assertTrue(pageData.getAlerts().isEmpty());
+
+        // accounts and categories must still be returned so the UI can render the "create alert" form
+        assertEquals(1, pageData.getAccounts().size());
+        assertEquals(this.accountId, pageData.getAccounts().get(0).getAccountId());
+        assertFalse(pageData.getCategoryInformationList().isEmpty());
+    }
+
 }
