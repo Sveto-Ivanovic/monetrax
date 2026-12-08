@@ -1,6 +1,7 @@
 import type {
     ListOfAccountTransactions, TransactionInformationPart, TransactionCreate,
-    TransactionCreateUpdateResponse
+    TransactionCreateUpdateResponse,
+    TransactionPageResponse
 } from "./types";
 import { useMutation, useQuery } from "@tanstack/vue-query";
 import { FetchError } from "ofetch";
@@ -24,6 +25,10 @@ export function accountTransactionManagementApi() {
         deleteTransaction: (transactionId: string)=> $customFetch<TransactionCreateUpdateResponse>(`/transactions/transaction/${transactionId}/delete`,{
            method: 'DELETE',
             credentials: 'omit' 
+        }),
+        getTransactions: () => $customFetch<TransactionPageResponse>(`/transactions/page/fetch`, {
+            method: 'GET',
+            credentials: 'omit'
         })
     }
 
@@ -47,6 +52,16 @@ function createTransaction() {
     }
 
 
+    function fetchPageTransactions() {
+        return useQuery<TransactionPageResponse, FetchError>({
+            queryKey: ['transactions', 'page'],
+            queryFn: () => api.getTransactions(),
+        })
+    }
+
+    
+
+
     function deleteTransaction() {
         return useMutation<
             TransactionCreateUpdateResponse,
@@ -61,6 +76,7 @@ function createTransaction() {
     return {
     fetchAccountTransactions,
     createTransaction,
-    deleteTransaction
+    deleteTransaction,
+    fetchPageTransactions
     }
 }

@@ -417,12 +417,12 @@ let tableTransactions = computed<ColTypes[]>(() => {
     })
 })
 
-const existingCategories = computed(()=>{
+const existingCategories = computed(() => {
 
     const setOfCategories = new Set<string>()
-    const categoryIdsInTheTransactions = accountTransactions.value?.transactions.forEach(x=>{   
-       const categories =  x.categories
-        categories.forEach(x=>setOfCategories.add(x))
+    const categoryIdsInTheTransactions = accountTransactions.value?.transactions.forEach(x => {
+        const categories = x.categories
+        categories.forEach(x => setOfCategories.add(x))
     })
     return [...setOfCategories]
 })
@@ -440,11 +440,11 @@ function getRowItems(row: TableRow<ColTypes>): DropdownMenuItem[] {
             async onSelect() {
                 console.log('Deleting transaction', row.original.name)
 
-                try{
-                    await transactionDeleteMutation.mutateAsync({transactionId: row.original.transactionId})
-                       
-                  await queryClient.invalidateQueries({queryKey: ['account', 'get', accountId, 'transactions']})
-                } catch(err){
+                try {
+                    await transactionDeleteMutation.mutateAsync({ transactionId: row.original.transactionId })
+
+                    await queryClient.invalidateQueries({ queryKey: ['account', 'get', accountId, 'transactions'] })
+                } catch (err) {
                     console.log(err)
                 }
 
@@ -501,21 +501,21 @@ const alerts = computed<{
 })
 
 const queryClient = useQueryClient()
-const archiveAccountMutation = apiRouter.accountApi().archiveAccount() 
+const archiveAccountMutation = apiRouter.accountApi().archiveAccount()
 const loadingArchive = ref(false)
 async function handleArchive(accountId: string, active: boolean) {
-    loadingArchive.value=true
-    console.log("Active: "+ active)
-    try{
-        await archiveAccountMutation.mutateAsync({accountId:accountId, archive: !active})
-        queryClient.invalidateQueries({queryKey: ['account', 'get', accountId.toString(), 'transactions']})
-    } catch(error){
+    loadingArchive.value = true
+    console.log("Active: " + active)
+    try {
+        await archiveAccountMutation.mutateAsync({ accountId: accountId, archive: !active })
+        queryClient.invalidateQueries({ queryKey: ['account', 'get', accountId.toString(), 'transactions'] })
+    } catch (error) {
         console.log(error)
     } finally {
-            loadingArchive.value=false
+        loadingArchive.value = false
 
     }
-    
+
 
 
 }
@@ -578,8 +578,7 @@ definePageMeta({
 
                 </div>
                 <div class="archive-analytics">
-                    <UButton
-                        :loading="loadingArchive"
+                    <UButton :loading="loadingArchive"
                         @click="handleArchive(accountTransactions?.account?.accountId ?? '', accountTransactions?.account?.active ?? true)"
                         :class="accountTransactions?.account.active ? 'acc-inf-arch' : 'acc-inf-unarch'">{{
                             accountTransactions?.account.active ? 'Archive' : 'Unarchive' }}</UButton>
@@ -707,12 +706,16 @@ definePageMeta({
                         </UTable>
                     </UContextMenu>
 
-                    <div class="flex justify-end border-t border-default pt-4 px-4">
+                    <footer class="table-footer">
+                        <span class="text-sm text-muted">
+                            {{ table?.tableApi?.getFilteredRowModel().rows.length ?? 0 }}
+                            transactions
+                        </span>
                         <UPagination :page="(table?.tableApi?.getState().pagination.pageIndex || 0) + 1"
                             :items-per-page="table?.tableApi?.getState().pagination.pageSize"
                             :total="table?.tableApi?.getFilteredRowModel().rows.length"
                             @update:page="(p) => table?.tableApi?.setPageIndex(p - 1)" />
-                    </div>
+                    </footer>
                 </div>
 
 
@@ -741,8 +744,8 @@ definePageMeta({
                         <AlertComponent :alert-information="value" :account-id="accountId"
                             :currency="accountTransactions?.account?.currency ?? 'EUR'" />
                     </div>
-                    <div class="no-alerts" v-if="alerts.alertsSorted.length===0">
-                        No data    
+                    <div class="no-alerts" v-if="alerts.alertsSorted.length === 0">
+                        No data
                     </div>
                 </div>
             </div>
@@ -1223,26 +1226,26 @@ definePageMeta({
 
 
 .dashboard-error {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 8px;
-  padding: 16px;
-  border: 1px solid var(--ui-error, #ef4444);
-  border-radius: 8px;
-  background: color-mix(in srgb, var(--ui-error, #ef4444) 10%, transparent);
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 16px;
+    border: 1px solid var(--ui-error, #ef4444);
+    border-radius: 8px;
+    background: color-mix(in srgb, var(--ui-error, #ef4444) 10%, transparent);
 }
 
 .dashboard-error-title {
-  margin: 0;
-  font-weight: 600;
-  color: var(--ui-error, #ef4444);
+    margin: 0;
+    font-weight: 600;
+    color: var(--ui-error, #ef4444);
 }
 
 .dashboard-error-message {
-  margin: 0;
-  font-size: 14px;
-  color: var(--ui-text-muted, #6b7280);
+    margin: 0;
+    font-size: 14px;
+    color: var(--ui-text-muted, #6b7280);
 }
 
 
@@ -1290,6 +1293,17 @@ definePageMeta({
     background: #f1f5f9;
     padding: 2px 10px;
     border-radius: 999px;
+}
+
+.table-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  border-top: 1px solid var(--ui-border);
+  background: var(--ui-bg-muted);
 }
 
 

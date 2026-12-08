@@ -1,4 +1,4 @@
-import type { AlertCreate, AlertCreateUpdateDeleteResponse } from "./types";
+import type { AlertCreate, AlertCreateUpdateDeleteResponse, AllAlertsResponse } from "./types";
 import { useMutation, useQuery } from "@tanstack/vue-query";
 import { FetchError } from "ofetch";
 import { toValue, type MaybeRef } from 'vue'
@@ -16,6 +16,10 @@ export function accountAlertManagementApi() {
         }),
         deleteAlert: (alertId: string) => $customFetch<AlertCreateUpdateDeleteResponse>(`/alerts/alert/${alertId}/delete`, {
             method: 'DELETE',
+            credentials: 'omit'
+        }),
+        getAlertPageData: () => $customFetch<AllAlertsResponse>(`/alerts/page/fetch`, {
+            method: 'GET',
             credentials: 'omit'
         }),
     }
@@ -42,6 +46,13 @@ function deleteAlert() {
     })
 }
 
+
+function getAlertPageData() {
+    return useQuery<AllAlertsResponse, FetchError>({
+        queryKey: ['alerts', 'page', 'data'],
+        queryFn: () => api.getAlertPageData(),
+    })
+}
     return {
-    createAlert, deleteAlert    }
+    createAlert, deleteAlert, getAlertPageData }
 }

@@ -14,3 +14,18 @@ export interface CategoryInformation {
   description: string | null
   defaultCategory: boolean
 }
+
+export interface FetchAllCategoriesResponse{
+  categories: CategoryInformation[]
+}
+
+export interface CategoryCreationRequest {
+  name: string
+  description?: string | null
+  categoryType: CategoryKind
+}
+
+export interface CategoryDeletionSuccess {
+  message: string
+  successfulDeletionOfCategory: boolean
+}

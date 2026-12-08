@@ -23,7 +23,4 @@ public class AnalyticsRequest {
     @NotNull
     private OffsetDateTime dateTo;
     private UUID accountId;
-    @NotNull
-    private GroupByTypes groupBy;
-
 }

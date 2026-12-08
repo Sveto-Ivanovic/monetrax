@@ -1,9 +1,6 @@
 package com.monetrax.monetrax.alerts.service;
 
-import com.monetrax.monetrax.alerts.dto.AlertCreate;
-import com.monetrax.monetrax.alerts.dto.AlertCreateUpdateDeleteResponse;
-import com.monetrax.monetrax.alerts.dto.AlertInformation;
-import com.monetrax.monetrax.alerts.dto.AlertUpdate;
+import com.monetrax.monetrax.alerts.dto.*;
 
 import java.util.List;
 import java.util.UUID;
@@ -14,4 +11,6 @@ public interface AlertService {
     AlertCreateUpdateDeleteResponse createAlert(AlertCreate alertCreate, UUID userId, UUID accountId);
     AlertCreateUpdateDeleteResponse deleteAlert(UUID alertId, UUID userId);
     AlertCreateUpdateDeleteResponse updateAlert(AlertUpdate alertUpdate, UUID alertId, UUID userId);
+    AllAlertsResponse getAlertPageData(UUID userId);
+
 }

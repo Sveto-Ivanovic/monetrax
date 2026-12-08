@@ -1,9 +1,6 @@
 package com.monetrax.monetrax.alerts.controller;
 
-import com.monetrax.monetrax.alerts.dto.AlertCreate;
-import com.monetrax.monetrax.alerts.dto.AlertCreateUpdateDeleteResponse;
-import com.monetrax.monetrax.alerts.dto.AlertInformation;
-import com.monetrax.monetrax.alerts.dto.AlertUpdate;
+import com.monetrax.monetrax.alerts.dto.*;
 import com.monetrax.monetrax.alerts.service.AlertService;
 import com.monetrax.monetrax.auth.security.CustomUserDetails;
 import jakarta.validation.Valid;
@@ -90,6 +87,21 @@ public class AlertController {
             return ResponseEntity.ok().body(alertDeleteResponse);
         } catch (Exception e) {
             log.error("DELETE /alerts/alert/{}/delete failed [userId={}]", alert_id, userId, e);
+            throw e;
+        }
+    }
+
+
+    @GetMapping(path = "/page/fetch")
+    public ResponseEntity<AllAlertsResponse> getAlertPageData(@AuthenticationPrincipal CustomUserDetails customUserDetails) {
+        UUID userId = UUID.fromString(customUserDetails.getUserId());
+        log.info("Endpoint called: GET /alerts/page/fetch [userId={}]", userId);
+        try {
+            AllAlertsResponse response = alertService.getAlertPageData(userId);
+            log.debug("GET /alerts/page/fetch succeeded [userId={}, alertCount={}]", userId, response.getAlerts().size());
+            return ResponseEntity.ok().body(response);
+        } catch (Exception e) {
+            log.error("GET /alerts/page/fetch failed [userId={}]", userId, e);
             throw e;
         }
     }

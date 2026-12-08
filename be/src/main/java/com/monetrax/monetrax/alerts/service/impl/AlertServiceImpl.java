@@ -13,9 +13,12 @@ import com.monetrax.monetrax.alerts.mapper.AlertMapper;
 import com.monetrax.monetrax.alerts.repository.AlertConditionRepository;
 import com.monetrax.monetrax.alerts.repository.AlertRepository;
 import com.monetrax.monetrax.alerts.service.AlertService;
+import com.monetrax.monetrax.categories.dto.CategoryInformation;
 import com.monetrax.monetrax.categories.entity.CategoryEntity;
 import com.monetrax.monetrax.categories.exceptions.NoSuchCategoryExistsException;
+import com.monetrax.monetrax.categories.mapper.CategoryMapper;
 import com.monetrax.monetrax.categories.repository.CategoryRepository;
+import com.monetrax.monetrax.transactions.dto.PartialAccount;
 import com.monetrax.monetrax.transactions.entity.TransactionCategoriesEntity;
 import com.monetrax.monetrax.transactions.entity.TransactionEntity;
 import com.monetrax.monetrax.transactions.repository.TransactionCategoriesRepository;
@@ -51,8 +54,10 @@ public class AlertServiceImpl implements AlertService {
     private final TransactionRepository transactionRepository;
     private final TransactionCategoriesRepository transactionCategoriesRepository;
     private final AccountRepository accountRepository;
+    private final CategoryMapper categoryMapper;
 
-    public AlertServiceImpl(AlertRepository alertRepository, AlertConditionRepository alertConditionRepository, AlertMapper alertMapper, CategoryRepository categoryRepository, UserRepository userRepository, TransactionRepository transactionRepository, TransactionCategoriesRepository transactionCategoriesRepository, AccountRepository accountRepository) {
+
+    public AlertServiceImpl(AlertRepository alertRepository, AlertConditionRepository alertConditionRepository, AlertMapper alertMapper, CategoryRepository categoryRepository, UserRepository userRepository, TransactionRepository transactionRepository, TransactionCategoriesRepository transactionCategoriesRepository, AccountRepository accountRepository, CategoryMapper categoryMapper) {
         this.alertRepository = alertRepository;
         this.alertConditionRepository = alertConditionRepository;
         this.alertMapper = alertMapper;
@@ -61,6 +66,7 @@ public class AlertServiceImpl implements AlertService {
         this.transactionRepository = transactionRepository;
         this.transactionCategoriesRepository = transactionCategoriesRepository;
         this.accountRepository = accountRepository;
+        this.categoryMapper = categoryMapper;
     }
 
     @Data
@@ -198,6 +204,75 @@ public class AlertServiceImpl implements AlertService {
                     : alert.getDateTo();
 
             // transaction id - category ids
+            Map<UUID, List<UUID>> uuidTransactionCategoriesEntityMap = transactionCategoriesEntityList.stream()
+                    .filter(t-> categoriesInTheAlert.get(alert.getAlertId()).contains(t.getId().getCategoryId()))
+                    .collect(Collectors.groupingBy(
+                            t->t.getId().getTransactionId(),
+                            Collectors.mapping(t->t.getId().getCategoryId(), Collectors.toList())
+                    ));
+
+            // list of transaction entities that are inside active alert date and contain alert categories
+            List<TransactionEntity> listOfTargetTransactionIds = transactionEntityList.stream()
+                    .filter(x-> !x.getCreatedAt().isAfter(dateTo) &&
+                            !x.getCreatedAt().isBefore(dateFrom) &&
+                            uuidTransactionCategoriesEntityMap.get(x.getTransactionId()) != null)
+                    .toList();
+
+            log.debug("Alert {} matched {} transaction(s) in window {} - {}",
+                    alert.getAlertId(), listOfTargetTransactionIds.size(), dateFrom, dateTo);
+
+            mapOfTransactions.put(alert.getAlertId(), listOfTargetTransactionIds);
+            mapOfTransactionCategories.put(alert.getAlertId(), uuidTransactionCategoriesEntityMap);
+
+        }
+
+        return AccountTransactionsMappedToAlerts.builder()
+                .mapOfTransactionCategories(mapOfTransactionCategories)
+                .mapOfTransactions(mapOfTransactions)
+                .build();
+    }
+
+
+
+    private AccountTransactionsMappedToAlerts fetchTransactionsUsedInAccountsAlerts(List<AlertEntity> alertEntities,
+                                                                                    Map<UUID, List<UUID>> categoriesInTheAlert){
+
+
+        OffsetDateTime now = OffsetDateTime.now(ZoneOffset.UTC);
+
+        OffsetDateTime minFrom = alertEntities.stream()
+                .map(AlertEntity::getDateFrom)
+                .min(Comparator.naturalOrder())
+                .orElseThrow();
+
+        OffsetDateTime maxTo = alertEntities.stream()
+                .map(a -> a.getDateTo().isBefore(now) ? a.getDateTo() : now)
+                .max(Comparator.naturalOrder())
+                .orElseThrow();
+
+
+        log.debug("Fetching transactions for alerts: alertCount={}", alertEntities.size());
+        List<TransactionEntity> transactionEntityList = transactionRepository.fetchUserTransactionsInsideSpecifiedDate( minFrom, maxTo);
+        List<TransactionCategoriesEntity> transactionCategoriesEntityList = transactionCategoriesRepository.
+                fetchAllTransactionCategoryIdsIn(transactionEntityList.stream().map(TransactionEntity::getTransactionId).toList());
+        log.debug("Fetched {} transaction(s) and {} transaction-category link(s)",
+                transactionEntityList.size(), transactionCategoriesEntityList.size());
+
+
+        Map<UUID, List<TransactionEntity>> mapOfTransactions = new HashMap<>();
+        Map<UUID, Map<UUID, List<UUID>>> mapOfTransactionCategories = new HashMap<>();
+
+        for(var alert: alertEntities){
+
+            OffsetDateTime dateFrom = alert.getDateFrom();
+
+            OffsetDateTime dateTo = OffsetDateTime.now(ZoneOffset.UTC)
+                    .isBefore(alert.getDateTo())
+                    ? OffsetDateTime.now(ZoneOffset.UTC)
+                    : alert.getDateTo();
+
+            // transaction id - category ids (even ones not present in alert)
+            // we get transaction ids that are in the current alerts
             Map<UUID, List<UUID>> uuidTransactionCategoriesEntityMap = transactionCategoriesEntityList.stream()
                     .filter(t-> categoriesInTheAlert.get(alert.getAlertId()).contains(t.getId().getCategoryId()))
                     .collect(Collectors.groupingBy(
@@ -645,6 +720,86 @@ public class AlertServiceImpl implements AlertService {
 
         log.info("Alert updated: alertId={}, userId={}", alertId, userId);
         return new AlertCreateUpdateDeleteResponse("Successfully updated alert.", alertEntity.getAlertId());
+    }
+
+    @Override
+    public AllAlertsResponse getAlertPageData(UUID userId) {
+
+        OffsetDateTime today = OffsetDateTime.now(ZoneOffset.UTC);
+        List<AccountEntity> accountEntities = accountRepository.getUnArchivedAccounts(userId);
+        List<CategoryEntity> listOfAllCategories = categoryRepository.fetchUsersAndDefaultCategories(true, userId);
+
+        List<CategoryInformation> categoryInformationList = categoryMapper.fromListOfCategoryEntityToListOfCategoryInformation(listOfAllCategories);
+        if(accountEntities.isEmpty()){
+            return AllAlertsResponse.builder().alerts(List.of()).accounts(List.of()).categoryInformationList(categoryInformationList).build();
+        }
+
+        List<PartialAccount> partialAccounts = accountEntities.stream().map(x->PartialAccount.builder().accountName(x.getName()).accountId(x.getAccountId()).build()).toList();
+        List<AlertEntity> alertEntityList = alertRepository.fetchAlertsThatAreActiveJoinFetchAccount(userId, today);
+        if(alertEntityList.isEmpty()){
+            return AllAlertsResponse.builder().alerts(List.of()).accounts(partialAccounts).categoryInformationList(categoryInformationList).build();
+        }
+
+        // alert id - alertcondition information, the account sufix is just there in the function, it fetches all condtion informations
+        Map<UUID, List<AlertConditionInformation>> mapAccountIdToAlertCondition = fetchAllAlertConditionsPerAlertInsideAccount(alertEntityList.stream().map(AlertEntity::getAlertId).toList());
+
+        // tranaction id - list of category ids
+        Map<UUID, List<UUID>> categoriesInTheAlert = mapAccountIdToAlertCondition.entrySet().stream().collect(Collectors.toMap(
+                Map.Entry::getKey,
+                e -> e.getValue().stream().map(AlertConditionInformation::getCategoryId).toList()));
+
+
+        // fetch all account transaction and transaction categories and mapp them to alerts
+        AccountTransactionsMappedToAlerts accountTransactionsMappedToAlerts  = fetchTransactionsUsedInAccountsAlerts( alertEntityList, categoriesInTheAlert);
+        // map alert id transaction entity
+        Map<UUID, List<TransactionEntity>> mapOfTransactions = accountTransactionsMappedToAlerts.getMapOfTransactions();
+        // map alert id to maps of transaction - list of category ids
+        Map<UUID, Map<UUID, List<UUID>>> mapOfTransactionCategories = accountTransactionsMappedToAlerts.getMapOfTransactionCategories();
+
+        // get all available categories to the user
+        Map<UUID, String> mapCategoryIdsToName = listOfAllCategories.stream().collect(Collectors.toMap(CategoryEntity::getCategoryId, CategoryEntity::getName));
+
+        // get all transactions inside the specified alert date, we need this to get only transactions inside the specified date alert is valid in
+        List<AlertInformationEnriched> responseList = new ArrayList<>();
+
+        for(var alert: alertEntityList){
+
+            OffsetDateTime dateNow = OffsetDateTime.now(ZoneOffset.UTC);
+            boolean isActive = !dateNow.isBefore(alert.getDateFrom()) && !dateNow.isAfter(alert.getDateTo());
+
+            // get all transactions inside the specified alert date, we need this to get only transactions inside the specified date alert is valid in
+            List<TransactionEntity> transactionEntityList = mapOfTransactions.get(alert.getAlertId());
+            // map of transaction id - list category ids
+            Map<UUID, List<UUID>> transactionCategoriesThatAreUsedInTheAlert = mapOfTransactionCategories.get(alert.getAlertId());
+            List<AlertConditionInformation> alertConditionInformations = mapAccountIdToAlertCondition.get(alert.getAlertId());
+
+            // extract list of alert states and if the conditions are all true
+            AlertStateExtraction alertStateExtraction = extractAlertStates(categoriesInTheAlert.get(alert.getAlertId()),
+                    mapCategoryIdsToName,
+                    transactionEntityList,
+                    transactionCategoriesThatAreUsedInTheAlert,
+                    alertConditionInformations);
+
+            log.debug("Alert evaluated: alertId={}, active={}, breached={}", alert.getAlertId(), isActive, alertStateExtraction.isBreached);
+
+            responseList.add(alertMapper.fromAlertEntityToAlertInformationEnriched(alert,
+                    alertConditionInformations,
+                    alertStateExtraction.alertStates,
+                    alertStateExtraction.isBreached,
+                    isActive));
+
+
+        }
+
+
+
+        log.info("Fetched and evaluated {} alert(s): userId={}", responseList.size(), userId);
+
+
+
+
+        return AllAlertsResponse.builder().alerts(responseList).accounts(partialAccounts).categoryInformationList(categoryInformationList).build();
+
     }
 
     @Override

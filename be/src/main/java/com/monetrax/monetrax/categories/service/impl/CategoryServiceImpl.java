@@ -93,13 +93,6 @@ public class CategoryServiceImpl implements CategoryService {
                     .formatted(countOfOccurrencesOfCategoryInsideTransactions));
         }
 
-        int countOfTransactionRecurrenceRules = transactionRecurrenceRuleRepository.countTransactionRecurrenceRulesThatUseCategoryBasedOnTransactions(transactionUUIDs);
-        if(countOfTransactionRecurrenceRules!=0){
-            log.warn("Category deletion blocked, used in recurrence rules [categoryId={}, userId={}, count={}]", categoryId, userId, countOfTransactionRecurrenceRules);
-            throw new ForbiddenCategoryDeletionException("Category is used in %d transaction rule recurrence/s. Please remove them before deleting the category."
-                    .formatted(countOfTransactionRecurrenceRules));
-        }
-
         categoryRepository.delete(resp);
         log.info("Category deleted [categoryId={}, userId={}]", categoryId, userId);
         return new CategoryDeletionSuccess("Successfully deleted category.", true);

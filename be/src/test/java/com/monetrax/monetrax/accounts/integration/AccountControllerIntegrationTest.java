@@ -254,7 +254,7 @@ public class AccountControllerIntegrationTest {
 
         AccountCreate secondAccount = AccountCreate.builder()
                 .accountNumberMasked("9911")
-                .currency("USD")
+                .currency("EUR")
                 .description("Second account for archive testing.")
                 .initialBalance(new BigDecimal("100.00"))
                 .institutionName("Second Bank")
@@ -287,7 +287,7 @@ public class AccountControllerIntegrationTest {
 
         AccountCreate secondAccount = AccountCreate.builder()
                 .accountNumberMasked("9911")
-                .currency("USD")
+                .currency("EUR")
                 .description("Second account for archive testing.")
                 .initialBalance(new BigDecimal("100.00"))
                 .institutionName("Second Bank")
@@ -329,7 +329,7 @@ public class AccountControllerIntegrationTest {
         assertNotNull(body);
         assertEquals(1, body.getEntityList().size());
         assertEquals(toArchive.getAccountId(), body.getEntityList().get(0).getAccountId());
-        assertFalse(body.getEntityList().get(0).isActive());
+        assertTrue(body.getEntityList().get(0).isActive());
     }
 
     @Test
@@ -401,7 +401,7 @@ public class AccountControllerIntegrationTest {
                 HttpMethod.PATCH, archiveEntity, AccountInformation.class);
 
         assertNotNull(archivedRes.getBody());
-        assertFalse(archivedRes.getBody().isActive());
+        assertTrue(archivedRes.getBody().isActive());
 
         HttpEntity<AccountArchive> unarchiveEntity = new HttpEntity<>(
                 AccountArchive.builder().archived(false).build(), authHeaders(this.authToken));

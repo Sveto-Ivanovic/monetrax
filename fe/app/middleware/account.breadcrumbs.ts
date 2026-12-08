@@ -22,5 +22,4 @@ export default defineNuxtRouteMiddleware((to) => {
   const labels = useBreadcrumbs()
   labels.value[id] = { label: accountName, icon: 'i-lucide-credit-card-check' }
 
-
 })

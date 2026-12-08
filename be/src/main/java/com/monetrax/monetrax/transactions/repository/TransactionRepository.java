@@ -1,6 +1,5 @@
 package com.monetrax.monetrax.transactions.repository;
 
-import com.monetrax.monetrax.analytics.dto.GroupByTypes;
 import com.monetrax.monetrax.analytics.dto.MonthlyBalance;
 import com.monetrax.monetrax.analytics.dto.MonthlyExpenses;
 import com.monetrax.monetrax.analytics.dto.MonthlyIncome;
@@ -30,11 +29,18 @@ public interface TransactionRepository extends JpaRepository<TransactionEntity, 
     @Query("select t from TransactionEntity t where t.user.userId = ?1")
     public List<TransactionEntity> fetchAllUserTransactions(UUID userId);
 
+    @Query("select t from TransactionEntity t join fetch t.account  where  t.user.userId = ?1")
+    public List<TransactionEntity> fetchAllUserTransactionsJoin(UUID userId);
+
     @Query("select t from TransactionEntity t where t.user.userId = ?1 and t.account.accountId = ?2 and  t.createdAt >= ?3 and  t.createdAt <= ?4")
     public List<TransactionEntity> fetchUserTransactionsInsideSpecifiedDate(UUID userId, UUID accountId, OffsetDateTime dateFrom, OffsetDateTime dateTo);
 
     @Query("select t from TransactionEntity t where  t.account.accountId = ?1 and  t.createdAt >= ?2 and  t.createdAt <= ?3")
     public List<TransactionEntity> fetchUserTransactionsInsideSpecifiedDateForAccount( UUID accountId, OffsetDateTime dateFrom, OffsetDateTime dateTo);
+
+    @Query("select t from TransactionEntity t where  t.createdAt >= ?1 and  t.createdAt <= ?2")
+    public List<TransactionEntity> fetchUserTransactionsInsideSpecifiedDate(OffsetDateTime dateFrom, OffsetDateTime dateTo);
+
 
 
     @Query("select t from TransactionEntity t join fetch t.user join fetch t.account where t.transactionId in ?1")

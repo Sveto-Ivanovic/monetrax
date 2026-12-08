@@ -31,6 +31,25 @@ public class AlertMapper {
                 .build();
     }
 
+
+    public AlertInformationEnriched fromAlertEntityToAlertInformationEnriched(AlertEntity alertEntity, List<AlertConditionInformation> filters,
+                                                              List<AlertState> alertStates, boolean  isBreached, boolean isActive){
+        return AlertInformationEnriched.builder()
+                .alertId(alertEntity.getAlertId())
+                .active(isActive)
+                .alertStates(alertStates)
+                .dateFrom(alertEntity.getDateFrom())
+                .dateTo(alertEntity.getDateTo())
+                .description(alertEntity.getDescription())
+                .filters(filters)
+                .breached(isBreached)
+                .name(alertEntity.getName())
+                .accountId(alertEntity.getAccount().getAccountId())
+                .accountName(alertEntity.getAccount().getName())
+                .accountCurrency(alertEntity.getAccount().getCurrency())
+                .build();
+    }
+
     public AlertEntity fromAlertCreateToAlertEntity(AlertCreate alertCreate, AccountEntity account,  UserEntity user){
 
         return AlertEntity.builder()
