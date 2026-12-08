@@ -34,4 +34,5 @@ public class AlertInformationEnriched {
 
     private String accountName;
     private UUID accountId;
+    private String accountCurrency;
 }

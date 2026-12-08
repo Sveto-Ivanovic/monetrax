@@ -2,11 +2,14 @@
 import type { ContextMenuItem, DropdownMenuItem, TableColumn, TableRow } from '@nuxt/ui';
 import { getPaginationRowModel } from '@tanstack/vue-table';
 import { useUserStore } from '~/store/user';
-import { allAlertsResponse } from '~/testData/alertTest';
 import { formatDateTime } from '~/utilis/formaters/dateTimeFormater';
 import { getAlertColumns, type AlertData } from '~/utilis/tables/alertCols';
 import { utcToZoned } from '~/utilis/timezoneUtilis/convertTimezone';
 import CreateAlertPopUp from '~/components/transactions/CreateAlertPopUp.vue';
+import { apiRouter } from '~/services/serviceWrapper';
+import { getErrorMessage } from '~/utilis/getErrormessage';
+import { useQueryClient } from '@tanstack/vue-query';
+import AppLoading from '~/components/loading/AppLoading.vue';
 
 
 const userStore = useUserStore();
@@ -14,8 +17,16 @@ const selectedTimezone = computed(() => userStore.selectedTimeZone);
 const globalFilter = ref('');
 
 
+const alertApi = apiRouter.alertApi();
+const { data: alertResponseData, isLoading: isLoading, isError, error, refetch } = alertApi.getAlertPageData();
+const errorMessage = computed(() =>
+  error.value ? getErrorMessage(error.value) : ""
+);
+
+console.log('alertResponseData', alertResponseData.value);
+
 const alertData = computed(() => {
-    return allAlertsResponse.alerts.map((alert) => {
+    return alertResponseData.value?.alerts.map((alert) => {
         return {
             alertId: alert.alertId,
             name: alert.name,
@@ -24,6 +35,7 @@ const alertData = computed(() => {
             dateTo: formatDateTime(utcToZoned( alert.dateTo, selectedTimezone.value)),
             rawDateFrom: utcToZoned( alert.dateFrom, selectedTimezone.value),
             rawDateTo: utcToZoned( alert.dateTo, selectedTimezone.value),
+            accountCurrency: alert.accountCurrency,
             filters: alert.filters.map((filter) => {
 
                 const categoryAmount = alert.alertStates.find(
@@ -49,6 +61,9 @@ const alertData = computed(() => {
     });
 });
 
+const alertDeleteMutation = alertApi.deleteAlert();
+const queryClient = useQueryClient();
+
 const router=useRouter();
 function getRowItems(row: TableRow<AlertData>): DropdownMenuItem[] {
   return [
@@ -57,6 +72,12 @@ function getRowItems(row: TableRow<AlertData>): DropdownMenuItem[] {
       label: 'Delete Alert',
       async onSelect() {
         console.log('Deleting alert', row.original.name);
+        try {
+          await alertDeleteMutation.mutateAsync({ alertId: row.original.alertId });
+          await queryClient.invalidateQueries({ queryKey: ['alerts', 'page', 'data'] });
+        } catch (error) {
+          console.error('Error deleting alert:', error);
+        }
       },
     },
     {
@@ -77,7 +98,7 @@ function getRowItems(row: TableRow<AlertData>): DropdownMenuItem[] {
 
 const existingalerts = computed(() => {
   const alertsSet = new Set<string>();
-  alertData.value.forEach((alert) => {
+  alertData.value?.forEach((alert) => {
     alert.filters.forEach((filter) => {
       alertsSet.add(filter.categoryName);
     });
@@ -111,7 +132,14 @@ definePageMeta({
 
 
 <template>
- <div class="alerts-page">
+  <AppLoading v-if="isLoading" />
+
+  <div v-else-if="isError" class="dashboard-error">
+    <p class="dashboard-error-title">Couldn't load analytics</p>s
+    <p class="dashboard-error-message">{{ errorMessage }}</p>
+    <UButton @click="refetch()">Retry</UButton>
+  </div>
+ <div v-else-if="alertData" class="alerts-page">
     <!-- Page header -->
     <header class="page-header">
       <div class="page-heading">
@@ -119,9 +147,9 @@ definePageMeta({
         <p class="page-subtitle">Manage your alerts.</p>
       </div>
             <CreateAlertPopUp
-            :categories="allAlertsResponse.categoryInformationList ?? []"
+            :categories="alertResponseData?.categoryInformationList ?? []"
             :disabled="false"
-            :accounts="allAlertsResponse.accounts ?? []"
+            :accounts="alertResponseData?.accounts ?? []"
             
             />
     </header>

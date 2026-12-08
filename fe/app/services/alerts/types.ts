@@ -94,6 +94,7 @@ export interface AlertInformationEnriched {
   active: boolean;
   accountName: string;
   accountId: string; 
+  accountCurrency: string;
 }
 
 export interface AllAlertsResponse {

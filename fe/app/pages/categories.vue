@@ -70,13 +70,7 @@ function getRowItems(row: TableRow<ColTypesCat>): DropdownMenuItem[] {
           console.error('Error deleting category:', error);
         }
       },
-    },
-    {
-      label: 'More Details',
-      onSelect() {
-        console.log('More Details', row.original.name);
-      },
-    },
+    }
   ];
 }
 

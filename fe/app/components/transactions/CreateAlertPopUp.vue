@@ -220,6 +220,10 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
       queryKey: ['account', 'get', selectedAccountId.value.accountId, 'transactions'],
     })
 
+    await queryClient.invalidateQueries({
+      queryKey: ['alerts', 'page', 'data'],
+    })
+
     Object.assign(state, {
       name: '',
       description: '',

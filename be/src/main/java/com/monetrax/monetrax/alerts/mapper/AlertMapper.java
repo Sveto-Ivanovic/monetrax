@@ -46,6 +46,7 @@ public class AlertMapper {
                 .name(alertEntity.getName())
                 .accountId(alertEntity.getAccount().getAccountId())
                 .accountName(alertEntity.getAccount().getName())
+                .accountCurrency(alertEntity.getAccount().getCurrency())
                 .build();
     }
 

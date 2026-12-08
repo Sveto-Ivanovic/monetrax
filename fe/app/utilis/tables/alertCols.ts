@@ -22,6 +22,7 @@ import {
 import { UBadge } from '#components';
 import { stringToColors } from '../formaters/colorGetter';
 import { el } from '@nuxt/ui/runtime/locale/index.js';
+import { formatCurrency } from '../formaters/balanceFormater';
 
 const multiSelectFilter = (
     row: TableRow<any>,
@@ -342,12 +343,13 @@ export interface AlertData {
     active: boolean;
     accountName: string;
     accountId: string;
+    accountCurrency: string;
 }
 
 export function getAlertColumns(
     getRowItems: (row: TableRow<AlertData>) => DropdownMenuItem[],
     timezone?: string,
-    categories?: string[]
+    categories?: string[],
 ): TableColumn<AlertData>[] {
 
     return [
@@ -463,22 +465,21 @@ export function getAlertColumns(
 
                     let isBreached = true;
 
-                    if (f.ruleType === 'LESS_OR_EQUAL' && f.categoryAmount > (f.limitValueHigh ?? 0)) {
+                    if (f.ruleType === 'LESS_OR_EQUAL' && f.categoryAmount <= (f.limitValueHigh ?? 0)) {
                         isBreached = false;
-                    } else if (f.ruleType === 'LESS' && f.categoryAmount >= (f.limitValueLowOrEqual ?? 0)) {
+                    } else if (f.ruleType === 'LESS' && f.categoryAmount < (f.limitValueHigh ?? 0)) {
                         isBreached = false;
                     } else if (f.ruleType === 'BETWEEN' && f.limitValueLowOrEqual != null && f.limitValueHigh != null) {
-                        isBreached = (f.categoryAmount < f.limitValueLowOrEqual || f.categoryAmount > f.limitValueHigh);
+                        isBreached = (f.categoryAmount >= f.limitValueLowOrEqual || f.categoryAmount <= f.limitValueHigh);
                     } else if (f.ruleType === 'EQUAL' && f.limitValueLowOrEqual != null) {
                         isBreached = f.categoryAmount !== f.limitValueLowOrEqual;
-                    } else if (f.ruleType === 'GREATER' && f.categoryAmount <= (f.limitValueLowOrEqual ?? 0)) {
+                    } else if (f.ruleType === 'GREATER' && f.categoryAmount > (f.limitValueLowOrEqual ?? 0)) {
                         isBreached = false;
-                    } else if (f.ruleType === 'GREATER_OR_EQUAL' && f.categoryAmount < (f.limitValueLowOrEqual ?? 0)) {
+                    } else if (f.ruleType === 'GREATER_OR_EQUAL' && f.categoryAmount >= (f.limitValueLowOrEqual ?? 0)) {
                         isBreached = false;
                     }
 
-
-                    return { ...f, isBreached };
+                    return { ...f, isBreached, };
 
                 })
 
@@ -496,19 +497,47 @@ export function getAlertColumns(
                 }
 
 
-                return h('div', { class: 'flex flex-wrap gap-1' }, filtersEnriched.map((f) => {
-                    const styles = f.isBreached ? { filterNameColor: 'black', filterValueColor: 'red', filterAndLimitColor: 'gray', backgroundColor: '#FFF0F0', borderColor: 'darkred' }
-                        : { filterNameColor: 'black', filterValueColor: 'green', filterAndLimitColor: 'gray', backgroundColor: '#F0FFF0', borderColor: 'darkgreen' };
+                const currency = row.original.accountCurrency ?? 'EUR'
+                const fmt = (v?: number | null) => formatCurrency(v ?? 0, currency) ?? ''
 
-                    return h('div', { class: 'flex flex-row gap-0.5 p-2 rounded-md border', style: { backgroundColor: styles.backgroundColor, borderColor: styles.borderColor } }, [
-                        h('span', { class: 'font-semibold', style: { color: styles.filterNameColor } }, f.categoryName),
-                        h('span', { class: 'text-sm', style: { color: styles.filterAndLimitColor } },
-                            f.ruleType !== "BETWEEN" ? `${mapRuleTypeToSymbol[f.ruleType]} ${isHighLimit(f.ruleType) ? f.limitValueHigh ?? '' :
-                                f.limitValueLowOrEqual ?? ''}` : `${f.limitValueLowOrEqual ?? ''} ${mapRuleTypeToSymbol[f.ruleType]}  ${f.limitValueHigh ?? ''}`),
-                        h('span', { class: 'text-sm', style: { color: styles.filterValueColor } }, `(${f.categoryAmount})`)],
+                const limitText = (f: (typeof filtersEnriched)[number]) =>
+                    f.ruleType === 'BETWEEN'
+                        ? `${fmt(f.limitValueLowOrEqual)} ${mapRuleTypeToSymbol[f.ruleType]} ${fmt(f.limitValueHigh)}`
+                        : `${mapRuleTypeToSymbol[f.ruleType]} ${fmt(isHighLimit(f.ruleType) ? f.limitValueHigh : f.limitValueLowOrEqual)}`
 
-                    );
+                // Full class strings so Tailwind's scanner picks them up
+                const themes = {
+                    breached: {
+                        card: 'bg-red-50 border-red-200 border-l-red-500',
+                        dot: 'bg-red-500',
+                        amount: 'text-red-600',
+                    },
+                    ok: {
+                        card: 'bg-green-50 border-green-200 border-l-green-500',
+                        dot: 'bg-green-500',
+                        amount: 'text-green-600',
+                    },
+                }
 
+                return h('div', { class: 'flex flex-wrap gap-2' }, filtersEnriched.map((f) => {
+                    const t = f.isBreached ? themes.breached : themes.ok
+
+                    return h('div', {
+                        class: ['flex flex-col gap-1 w-fit min-w-[140px] max-w-[260px] rounded-lg border border-l-4 px-3 py-1.5 shadow-sm', t.card],
+                        title: `${f.categoryName}: ${fmt(f.categoryAmount)} (${limitText(f)})`,
+                    }, [
+                        // Row 1: status dot + category name (truncates)
+                        h('div', { class: 'flex items-center gap-1.5 min-w-0' }, [
+                            h('span', { class: ['size-2 shrink-0 rounded-full', t.dot] }),
+                            h('span', { class: 'truncate text-sm font-semibold text-gray-900' }, f.categoryName),
+                        ]),
+
+                        // Row 2: actual amount vs. limit, separated by a subtle divider
+                        h('div', { class: 'flex items-baseline justify-between gap-3 border-t border-black/5 pt-1 text-xs' }, [
+                            h('span', { class: ['shrink-0 font-semibold tabular-nums', t.amount] }, fmt(f.categoryAmount)),
+                            h('span', { class: 'shrink-0 whitespace-nowrap tabular-nums text-gray-500' }, limitText(f)),
+                        ]),
+                    ])
                 }))
             }
         },
