@@ -104,3 +104,47 @@ export interface TransactionPageResponse {
   recurrenceTransactions: TransactionRecurrenceInformationEnriched[];
   categoryInformationList: CategoryInformation[];
 }
+
+
+export interface TransactionAdditionalInfoInformation {
+  transactionInfoId: string;
+  kind: AdjustmentKind;
+  label: string;
+  amount: number;
+}
+
+export interface TransactionLineItemsInformation {
+  lineItemId: string;
+  productName: string;
+  amount: number;
+}
+
+export interface TransactionInformation {
+  transactionId: string;
+  name: string;
+  description: string;
+  amount: number;
+  currency: string;
+  categoryType: CategoryKind;
+  createdAt: string;
+  nativeAmount: number;
+  conversionFactor: number;
+  categories: CategoryInformation[];
+  additionalInfo: TransactionAdditionalInfoInformation[];
+  lineItemsInformation: TransactionLineItemsInformation[];
+  accCurrency: string;
+    categoryInformationList: CategoryInformation[];
+
+}
+
+export interface TransactionUpdate {
+    name?: string;
+    description?: string;
+    amount?: number;
+    categories?: RequestedCategoryInformation[];
+}
+
+export interface RequestedCategoryInformation {
+    categoryId: string;
+    name: string;
+}

@@ -34,7 +34,7 @@ public class GlobalTransactionMapper {
                 .user(userEntity)
                 .account(accountEntity)
                 .conversionFactor(conversionFactor)
-                .amount(transactionCreate.getAmount())
+                .amount(amountNative.multiply(conversionFactor))
                 .amountNative(amountNative)
                 .categoryType(categoryKind)
                 .createdAt(creationDate)
@@ -81,6 +81,30 @@ public class GlobalTransactionMapper {
                 .additionalInfo(transactionAdditionalInfoInformation)
                 .lineItemsInformation(lineItemsInformation)
                 .categories(categories)
+                .build();
+    }
+
+    public TransactionInformationWithAccCurrency fromTransactionEntityToTransactionInformationWC(TransactionEntity transactionEntity,
+                                                                                List<TransactionAdditionalInfoInformation> transactionAdditionalInfoInformation,
+                                                                                List<TransactionLineItemsInformation> lineItemsInformation,
+                                                                                List<CategoryInformation> categories,
+                                                                                                 String accCurrency,
+                                                                                                 List<CategoryInformation> allCategories){
+        return TransactionInformationWithAccCurrency.builder()
+                .amount(transactionEntity.getAmount())
+                .categoryType(transactionEntity.getCategoryType())
+                .createdAt(transactionEntity.getCreatedAt())
+                .currency(transactionEntity.getCurrency())
+                .conversionFactor(transactionEntity.getConversionFactor())
+                .nativeAmount(transactionEntity.getAmountNative())
+                .description(transactionEntity.getDescription())
+                .name(transactionEntity.getName())
+                .transactionId(transactionEntity.getTransactionId())
+                .additionalInfo(transactionAdditionalInfoInformation)
+                .lineItemsInformation(lineItemsInformation)
+                .categories(categories)
+                .accCurrency(accCurrency)
+                .categoryInformationList(allCategories)
                 .build();
     }
 

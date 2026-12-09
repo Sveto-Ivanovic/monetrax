@@ -578,41 +578,28 @@ export function getAlertColumns(
                     filterSearchNameDesc(column),
                 ]),
         },
-        {
-            id: 'actions',
-            header: () => h('span', { class: 'sr-only' }, 'Actions'),
-            cell: ({ row }) => {
-                return h(UDropdownMenu as Component, null, {
-                    default: () =>
-                        h(UButton, {
-                            icon: 'i-lucide-ellipsis-vertical',
-                            size: 'xs',
-                            color: 'neutral',
-                            variant: 'ghost',
-                            'aria-label': 'Row actions',
-                        }),
-                    content: () =>
-                        h(
-                            'div',
-                            { class: 'flex flex-col gap-1 min-w-[150px]' },
-                            getRowItems(row).map((item) =>
-                                h(
-                                    UButton,
-                                    {
-                                        key: item.label,
-                                        label: item.label,
-                                        icon: item.icon,
-                                        color: item.color ?? 'neutral',
-                                        variant: item.variant ?? 'ghost',
-                                        onClick: item.onClick,
-                                    },
-                                    {}
-                                )
-                            )
-                        ),
-                });
+{
+    id: 'actions',
+    header: () => h('span', { class: 'sr-only' }, 'Actions'),
+    cell: ({ row }) =>
+        h(
+            UDropdownMenu,
+            {
+                items: getRowItems(row),
+                content: { align: 'end' },
+            },
+            {
+                default: () =>
+                    h(UButton, {
+                        icon: 'i-lucide-ellipsis-vertical',
+                        size: 'xs',
+                        color: 'neutral',
+                        variant: 'ghost',
+                        'aria-label': 'Row actions',
+                    }),
             }
-        },
+        ),
+},
 
     ]
 

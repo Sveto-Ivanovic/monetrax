@@ -168,7 +168,7 @@ public class TransactionServiceImpl implements TransactionService {
 
 
     @Override
-    public TransactionInformation getTransactionInformation(UUID transactionId, UUID userId) {
+    public TransactionInformationWithAccCurrency getTransactionInformation(UUID transactionId, UUID userId) {
         log.debug("Fetching transaction information [transactionId={}, userId={}]", transactionId, userId);
 
         // Fetching data here
@@ -185,6 +185,11 @@ public class TransactionServiceImpl implements TransactionService {
         List<CategoryEntity> categories = categoryRepository.findAllById(categoryIds);
         log.debug("Fetched transaction data [transactionId={}, additionalInfoCount={}, lineItemCount={}, categoryCount={}]", transactionId, transactionAdditionalInfoEntities.size(), transactionLineItemsEntities.size(), categories.size());
 
+
+        List<CategoryEntity> categoryEntityList = categoryRepository.fetchUsersAndDefaultCategories(true, userId);
+        log.debug("Fetched user and default categories [userId={}, count={}]", userId, categoryEntityList.size());
+
+
         // Preprocessing data here
         List<TransactionAdditionalInfoInformation> additionalInfoInformations = transactionAdditionalInfoEntities.stream()
                 .map(globalTransactionMapper::fromTransactionAdditionalInfoEntityToTransactionAdditionalInfoInformation)
@@ -197,7 +202,13 @@ public class TransactionServiceImpl implements TransactionService {
                 .map(categoryMapper::fromCategoryEntityToCategoryInformation)
                 .toList();
 
-        return globalTransactionMapper.fromTransactionEntityToTransactionInformation(transactionEntity, additionalInfoInformations, lineItemsInformations, categoryInformations);
+        List<CategoryInformation> allCategories = categoryMapper.fromListOfCategoryEntityToListOfCategoryInformation(categoryEntityList);
+
+        return globalTransactionMapper.fromTransactionEntityToTransactionInformationWC(transactionEntity,
+                additionalInfoInformations,
+                lineItemsInformations,
+                categoryInformations,
+                transactionEntity.getAccount().getCurrency(), allCategories);
 
     }
 
@@ -446,7 +457,6 @@ public class TransactionServiceImpl implements TransactionService {
         if (transactionUpdate.getName() == null
                 && transactionUpdate.getDescription() == null
                 && transactionUpdate.getAmount() == null
-                && transactionUpdate.getConversionFactor() == null
                 && (transactionUpdate.getCategories() == null
                 || transactionUpdate.getCategories().isEmpty())) {
 
@@ -476,7 +486,7 @@ public class TransactionServiceImpl implements TransactionService {
         }
 
         // original amounts
-        BigDecimal nativeAmountPrevious = transactionEntity.getAmountNative();
+        BigDecimal amountPrevious = transactionEntity.getAmount();
         CategoryKind previousCategory = transactionEntity.getCategoryType();
 
         // logic tied to categories
@@ -510,20 +520,13 @@ public class TransactionServiceImpl implements TransactionService {
         }
 
         // here we don't need conversion logic either we use the old or the user provided
-        BigDecimal amountNative = null;
-        if (transactionUpdate.getAmount() != null) {
-            if (transactionUpdate.getConversionFactor() == null)
-                amountNative = transactionUpdate.getAmount().multiply(transactionEntity.getConversionFactor());
-            else
-                amountNative = transactionUpdate.getAmount().multiply(transactionUpdate.getConversionFactor());
-        }
+        BigDecimal amountNative = transactionUpdate.getAmount();
 
         // update and save transaction
         Optional.ofNullable(transactionUpdate.getName()).ifPresent(transactionEntity::setName);
-        Optional.ofNullable(transactionUpdate.getConversionFactor()).ifPresent(transactionEntity::setConversionFactor);
-        Optional.ofNullable(transactionUpdate.getAmount()).ifPresent(transactionEntity::setAmount);
+        Optional.ofNullable(transactionUpdate.getAmount()).ifPresent(transactionEntity::setAmountNative);
+        Optional.ofNullable(transactionUpdate.getAmount()).ifPresent(x-> transactionEntity.setAmount(x.multiply(transactionEntity.getConversionFactor())));
         Optional.ofNullable(transactionUpdate.getDescription()).ifPresent(transactionEntity::setDescription);
-        Optional.ofNullable(amountNative).ifPresent(transactionEntity::setAmountNative);
 
 
         TransactionEntity transactionEntityUpdated = transactionRepository.save(transactionEntity);
@@ -534,21 +537,23 @@ public class TransactionServiceImpl implements TransactionService {
             // revert old vals
             BigDecimal revertCurrentBalance = switch (previousCategory) {
                 case INCOME, ADJUSTMENT_PLUS, TRANSFER_FROM ->
-                        account.getCurrentBalance().subtract(nativeAmountPrevious);
-                case EXPENSE, ADJUSTMENT_MINUS, TRANSFER_TO -> account.getCurrentBalance().add(nativeAmountPrevious);
+                        account.getCurrentBalance().subtract(amountPrevious);
+                case EXPENSE, ADJUSTMENT_MINUS, TRANSFER_TO -> account.getCurrentBalance().add(amountPrevious);
             };
             BigDecimal updatedCurrentBalance;
             if (amountNative != null) {
                 // update account with new vals
+                BigDecimal amountAcc = amountNative.multiply(transactionEntity.getConversionFactor());
+
                 updatedCurrentBalance = switch (transactionEntityUpdated.getCategoryType()) {
-                    case INCOME, ADJUSTMENT_PLUS, TRANSFER_FROM -> revertCurrentBalance.add(amountNative);
-                    case EXPENSE, ADJUSTMENT_MINUS, TRANSFER_TO -> revertCurrentBalance.subtract(amountNative);
+                    case INCOME, ADJUSTMENT_PLUS, TRANSFER_FROM -> revertCurrentBalance.add(amountAcc);
+                    case EXPENSE, ADJUSTMENT_MINUS, TRANSFER_TO -> revertCurrentBalance.subtract(amountAcc);
                 };
             } else {
                 // case when we only switch categories, in case expense -> income we increment by + 2xtransaction amount from old state
                 updatedCurrentBalance = switch (transactionEntityUpdated.getCategoryType()) {
-                    case INCOME, ADJUSTMENT_PLUS, TRANSFER_FROM -> revertCurrentBalance.add(nativeAmountPrevious);
-                    case EXPENSE, ADJUSTMENT_MINUS, TRANSFER_TO -> revertCurrentBalance.subtract(nativeAmountPrevious);
+                    case INCOME, ADJUSTMENT_PLUS, TRANSFER_FROM -> revertCurrentBalance.add(amountPrevious);
+                    case EXPENSE, ADJUSTMENT_MINUS, TRANSFER_TO -> revertCurrentBalance.subtract(amountPrevious);
                 };
             }
 
@@ -557,10 +562,6 @@ public class TransactionServiceImpl implements TransactionService {
             accountRepository.save(account);
             log.info("Recalculated account balance after transaction update [accountId={}, transactionId={}, previousKind={}, newKind={}]", account.getAccountId(), transactionId, previousCategory, transactionEntityUpdated.getCategoryType());
         }
-
-        //*************************************************************************************************************************
-        // code for handling alerts
-        //*************************************************************************************************************************
 
         log.info("Transaction updated successfully [transactionId={}, userId={}]", transactionId, userId);
         return new TransactionCreateUpdateResponse("Transaction successfully updated.", transactionEntity.getTransactionId());

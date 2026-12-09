@@ -46,11 +46,11 @@ public class TransactionController {
     }
 
     @GetMapping("/transaction/{transaction_id}/fetch")
-    public ResponseEntity<TransactionInformation> getTransactionInformation(@AuthenticationPrincipal CustomUserDetails customUserDetails, @PathVariable UUID transaction_id) {
+    public ResponseEntity<TransactionInformationWithAccCurrency> getTransactionInformation(@AuthenticationPrincipal CustomUserDetails customUserDetails, @PathVariable UUID transaction_id) {
         UUID userId = UUID.fromString(customUserDetails.getUserId());
         log.info("Endpoint called: GET /transactions/transaction/{}/fetch [userId={}]", transaction_id, userId);
         try {
-            TransactionInformation response = transactionService.getTransactionInformation(transaction_id, userId);
+            TransactionInformationWithAccCurrency response = transactionService.getTransactionInformation(transaction_id, userId);
             log.debug("GET /transactions/transaction/{}/fetch succeeded [userId={}]", transaction_id, userId);
             return ResponseEntity.ok().body(response);
         } catch (Exception e) {

@@ -114,6 +114,7 @@ const columns = computed<TableColumn<ColTypes>[]>(() =>
   )
 );
 
+const router1 = useRouter()
 function getRowItems(row: TableRow<ColTypes>): DropdownMenuItem[] {
   return [
     { type: 'label', label: 'Actions' },
@@ -121,6 +122,8 @@ function getRowItems(row: TableRow<ColTypes>): DropdownMenuItem[] {
       label: 'More Details',
       onSelect() {
         console.log('More Details', row.original.name);
+                                router1.push('/transactions/' + row.original.transactionId)
+
       },
     },
   ];
