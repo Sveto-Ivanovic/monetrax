@@ -3,11 +3,11 @@ import { getPaginationRowModel } from '@tanstack/vue-table';
 import {
   getTransactionColumns,
   getRecurringTransactionColumns
-} from '../utilis/tables/transactionPageCols.ts';
+} from '../../utilis/tables/transactionPageCols.ts';
 import type {
   ColTypes,
   RecurringColTypes,
-} from '../utilis/tables/transactionPageCols.ts';
+} from '../../utilis/tables/transactionPageCols.ts';
 import type { DropdownMenuItem, TableColumn, ContextMenuItem } from '@nuxt/ui';
 import type { TableRow } from '@nuxt/ui';
 import { formatCurrency } from '~/utilis/formaters/balanceFormater.ts';
@@ -102,6 +102,8 @@ function getRowItems(row: TableRow<ColTypes>): DropdownMenuItem[] {
       label: 'More Details',
       onSelect() {
         console.log('More Details', row.original.name);
+        router.push('/transactions/' + row.original.transactionId)
+
       },
     },
     {
@@ -175,12 +177,16 @@ function getRowItems1(row: TableRow<RecurringColTypes>): DropdownMenuItem[] {
       label: 'Visit Original Transaction',
       onSelect() {
         console.log('More Details', row.original.name);
+                router.push('/transactions/' + row.original.originalTransactionId)
+
       },
     },
     {
       label: 'Visit Account',
       onSelect() {
         console.log('More Details', row.original.name);
+                router.push('/accounts/' + row.original.accountId)
+
       },
     },
   ];

@@ -329,7 +329,7 @@ public class AccountControllerIntegrationTest {
         assertNotNull(body);
         assertEquals(1, body.getEntityList().size());
         assertEquals(toArchive.getAccountId(), body.getEntityList().get(0).getAccountId());
-        assertTrue(body.getEntityList().get(0).isActive());
+        assertTrue(!body.getEntityList().get(0).isActive());
     }
 
     @Test
@@ -401,7 +401,7 @@ public class AccountControllerIntegrationTest {
                 HttpMethod.PATCH, archiveEntity, AccountInformation.class);
 
         assertNotNull(archivedRes.getBody());
-        assertTrue(archivedRes.getBody().isActive());
+        assertTrue(!archivedRes.getBody().isActive());
 
         HttpEntity<AccountArchive> unarchiveEntity = new HttpEntity<>(
                 AccountArchive.builder().archived(false).build(), authHeaders(this.authToken));
@@ -410,7 +410,7 @@ public class AccountControllerIntegrationTest {
                 HttpMethod.PATCH, unarchiveEntity, AccountInformation.class);
 
         assertNotNull(unarchivedRes.getBody());
-        assertFalse(unarchivedRes.getBody().isActive());
+        assertTrue(unarchivedRes.getBody().isActive());
     }
 
     @Test

@@ -431,6 +431,8 @@ const columns = computed<TableColumn<ColTypes>[]>(() =>
     getTransactionColumns(getRowItems, accountTransactions.value?.account.currency ?? 'EUR', userStore.selectedTimeZone, existingCategories.value)
 )
 
+const router = useRouter();
+
 const transactionDeleteMutation = apiRouter.transactionApi().deleteTransaction()
 function getRowItems(row: TableRow<ColTypes>): DropdownMenuItem[] {
     return [
@@ -455,6 +457,8 @@ function getRowItems(row: TableRow<ColTypes>): DropdownMenuItem[] {
             label: 'More Details',
             onSelect() {
                 console.log('More Details', row.original.name)
+                        router.push('/transactions/' + row.original.transactionId)
+
             },
         },
     ]

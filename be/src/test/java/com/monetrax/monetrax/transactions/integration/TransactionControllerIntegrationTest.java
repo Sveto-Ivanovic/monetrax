@@ -231,11 +231,11 @@ public class TransactionControllerIntegrationTest {
         assertNotNull(transactionId);
 
         HttpEntity<String> entityGet = new HttpEntity<>(headers);
-        ResponseEntity<TransactionInformation> resGet = restTemplate.exchange(
+        ResponseEntity<TransactionInformationWithAccCurrency> resGet = restTemplate.exchange(
                 baseUrl + "/transactions/transaction/" + transactionId + "/fetch",
-                HttpMethod.GET, entityGet, TransactionInformation.class);
+                HttpMethod.GET, entityGet, TransactionInformationWithAccCurrency.class);
 
-        TransactionInformation fetched = resGet.getBody();
+        TransactionInformationWithAccCurrency fetched = resGet.getBody();
 
         ResponseEntity<AccountInformation> resGetAcc = restTemplate.exchange(
                 baseUrl + "/accounts/account/"+this.accountId, HttpMethod.GET, entityGet, AccountInformation.class);
@@ -289,9 +289,9 @@ public class TransactionControllerIntegrationTest {
         assertNotNull(transactionId);
 
         HttpEntity<String> entityGet = new HttpEntity<>(headers);
-        ResponseEntity<TransactionInformation> resGet = restTemplate.exchange(
+        ResponseEntity<TransactionInformationWithAccCurrency> resGet = restTemplate.exchange(
                 baseUrl + "/transactions/transaction/" + transactionId + "/fetch",
-                HttpMethod.GET, entityGet, TransactionInformation.class);
+                HttpMethod.GET, entityGet, TransactionInformationWithAccCurrency.class);
 
         assert resGet.getBody() != null;
         assertEquals(2, resGet.getBody().getCategories().size());
@@ -309,9 +309,9 @@ public class TransactionControllerIntegrationTest {
                 HttpMethod.PUT, entityPut, TransactionCreateUpdateResponse.class);
 
 
-        ResponseEntity<TransactionInformation> resGet2 = restTemplate.exchange(
+        ResponseEntity<TransactionInformationWithAccCurrency> resGet2 = restTemplate.exchange(
                 baseUrl + "/transactions/transaction/" + transactionId + "/fetch",
-                HttpMethod.GET, entityGet, TransactionInformation.class);
+                HttpMethod.GET, entityGet, TransactionInformationWithAccCurrency.class);
 
         assert resGet2.getBody() != null;
         assertEquals(1, resGet2.getBody().getCategories().size());
@@ -359,9 +359,9 @@ public class TransactionControllerIntegrationTest {
 
         // get
         HttpEntity<String> entityGet = new HttpEntity<>(headers);
-        ResponseEntity<TransactionInformation> resGet = restTemplate.exchange(
+        ResponseEntity<TransactionInformationWithAccCurrency> resGet = restTemplate.exchange(
                 baseUrl + "/transactions/transaction/" + transactionId + "/fetch",
-                HttpMethod.GET, entityGet, TransactionInformation.class);
+                HttpMethod.GET, entityGet, TransactionInformationWithAccCurrency.class);
 
         assert resGet.getBody() != null;
         assertEquals(2, resGet.getBody().getCategories().size());

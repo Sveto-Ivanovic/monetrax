@@ -1,7 +1,9 @@
 import type {
     ListOfAccountTransactions, TransactionInformationPart, TransactionCreate,
     TransactionCreateUpdateResponse,
-    TransactionPageResponse
+    TransactionPageResponse,
+    TransactionUpdate,
+    TransactionInformation
 } from "./types";
 import { useMutation, useQuery } from "@tanstack/vue-query";
 import { FetchError } from "ofetch";
@@ -22,26 +24,35 @@ export function accountTransactionManagementApi() {
             method: 'GET',
             credentials: 'omit'
         }),
-        deleteTransaction: (transactionId: string)=> $customFetch<TransactionCreateUpdateResponse>(`/transactions/transaction/${transactionId}/delete`,{
-           method: 'DELETE',
-            credentials: 'omit' 
+        deleteTransaction: (transactionId: string) => $customFetch<TransactionCreateUpdateResponse>(`/transactions/transaction/${transactionId}/delete`, {
+            method: 'DELETE',
+            credentials: 'omit'
         }),
         getTransactions: () => $customFetch<TransactionPageResponse>(`/transactions/page/fetch`, {
             method: 'GET',
             credentials: 'omit'
-        })
+        }),
+        getTransaction: (transactionId: string) => $customFetch<TransactionInformation>(`/transactions/transaction/` + transactionId + '/fetch', {
+            method: 'GET',
+            credentials: 'omit'
+        }),
+        updateTrans: (req: TransactionUpdate, transactionId: string) => $customFetch<TransactionCreateUpdateResponse>(`/transactions/transaction/${transactionId}/update`, {
+            method: 'PUT',
+            body: req,
+            credentials: 'omit'
+        }),
     }
 
-function createTransaction() {
-    return useMutation<
-        TransactionCreateUpdateResponse,               
-        FetchError,                                    
-        { req: TransactionCreate; account_id: string } 
-    >({
-        mutationKey: ['create', 'transaction'],
-        mutationFn: (vars) => api.createTrans(vars.req, vars.account_id),
-    })
-}
+    function createTransaction() {
+        return useMutation<
+            TransactionCreateUpdateResponse,
+            FetchError,
+            { req: TransactionCreate; account_id: string }
+        >({
+            mutationKey: ['create', 'transaction'],
+            mutationFn: (vars) => api.createTrans(vars.req, vars.account_id),
+        })
+    }
 
     function fetchAccountTransactions(id: MaybeRef<string>) {
         return useQuery<ListOfAccountTransactions, FetchError>({
@@ -59,7 +70,7 @@ function createTransaction() {
         })
     }
 
-    
+
 
 
     function deleteTransaction() {
@@ -73,10 +84,33 @@ function createTransaction() {
         })
     }
 
-    return {
+
+    function fetchTransaction(transactionId: MaybeRef<string>) {
+        return useQuery<TransactionInformation, FetchError>({
+            queryKey: ['transactions', 'transaction', transactionId],
+            queryFn: () => api.getTransaction(toValue(transactionId)),
+            enabled: () => !!toValue(transactionId),
+        })
+    }
+
+    function updateTransaction() {
+        return useMutation<
+            TransactionCreateUpdateResponse,
+            FetchError,
+            { req: TransactionUpdate; transactionId: string }
+        >({
+            mutationKey: ['update', 'transaction'],
+            mutationFn: (vars) => api.updateTrans(vars.req, vars.transactionId),
+        })
+    }
+
+
+  return {
     fetchAccountTransactions,
     createTransaction,
     deleteTransaction,
-    fetchPageTransactions
-    }
+    fetchPageTransactions,
+    fetchTransaction,
+    updateTransaction,
+}
 }

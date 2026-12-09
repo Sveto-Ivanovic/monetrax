@@ -81,12 +81,6 @@ function getRowItems(row: TableRow<AlertData>): DropdownMenuItem[] {
       },
     },
     {
-      label: 'More Details',
-      onSelect() {
-        console.log('More Details', row.original.name);
-      },
-    },
-    {
       label: 'Visit Account',
       onSelect() {
         console.log('More Details', row.original.name);
@@ -140,8 +134,8 @@ definePageMeta({
     <UButton @click="refetch()">Retry</UButton>
   </div>
  <div v-else-if="alertData" class="alerts-page">
-    <!-- Page header -->
-    <header class="page-header">
+
+  <header class="page-header">
       <div class="page-heading">
         <h1 class="page-title">Alerts</h1>
         <p class="page-subtitle">Manage your alerts.</p>
@@ -154,7 +148,6 @@ definePageMeta({
             />
     </header>
 
-    <!-- Tables card -->
     <UCard class="tables-card" :ui="{ body: 'p-0 sm:p-0' }">
       <div class="toolbar">
         <UInput v-model="globalFilter" icon="i-lucide-search" class="w-full max-w-sm"
