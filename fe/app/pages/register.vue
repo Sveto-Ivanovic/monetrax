@@ -227,7 +227,12 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
     is_loading.value = false
 }
 
-
+useSeoMeta({
+  title: 'Register',
+  description: 'Register into Monetrax',
+  ogTitle: 'Register',
+  ogDescription: 'Register into Monetrax',
+})
 </script>
 
 
