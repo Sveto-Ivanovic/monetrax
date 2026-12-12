@@ -2,7 +2,7 @@
   <AppLoading v-if="isLoading" />
 
   <div v-else-if="isError" class="dashboard-error">
-    <p class="dashboard-error-title">Couldn't load analytics</p>s
+    <p class="dashboard-error-title">Couldn't load dashboard</p>
     <p class="dashboard-error-message">{{ errorMessage }}</p>
     <UButton @click="refetch()">Retry</UButton>
   </div>

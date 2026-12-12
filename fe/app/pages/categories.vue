@@ -100,7 +100,7 @@ definePageMeta({
   <AppLoading v-if="isCategoriesLoading" />
 
   <div v-else-if="errorMessage" class="dashboard-error">
-    <p class="dashboard-error-title">Couldn't load analytics</p>s
+    <p class="dashboard-error-title">Couldn't load categories</p>
     <p class="dashboard-error-message">{{ errorMessage }}</p>
     <UButton @click="refetch()">Retry</UButton>
   </div>
