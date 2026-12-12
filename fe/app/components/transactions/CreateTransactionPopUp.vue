@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import * as v from 'valibot';
-import type { FormSubmitEvent } from '@nuxt/ui';
+
 import { CalendarDate, Time, now } from '@internationalized/date';
 import { itemsCurrency as itemsCurrency1 } from '~/components/data/currencies'
 import { useUserStore } from '~/store/user';
@@ -9,6 +9,7 @@ import type { TransactionCreate } from '~/services/transactions/types';
 import { zonedToUtc } from '~/utilis/timezoneUtilis/convertTimezone';
 import { getErrorMessage } from '~/utilis/getErrormessage';
 import { useQueryClient } from '@tanstack/vue-query';
+import type { FormSubmitEvent } from '@nuxt/ui';
 const inputDate = useTemplateRef('inputDate');
 const uuid = () => crypto.randomUUID();
 
@@ -27,11 +28,13 @@ const props = withDefaults(
       accountId: string;
       accountName: string;
     }[];
+    productList?: string[]; 
   }>(),
   {
     disabled: false
   }
 );
+
 
 const selectedTimezone = useUserStore().selectedTimeZone;
 const yesterday = now(selectedTimezone).subtract({ days: 1 });
@@ -376,7 +379,7 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
               <div v-if="state.lineInformation.length > 0" class="modal-row-2"
                 v-for="(item, index) in state.lineInformation" :key="item.Id">
                 <UFormField label="Label" :name="`lineInformation.${index}.productName`">
-                  <UInput v-model="item.productName" class="w-full" placeholder="Insert Product Name" />
+                  <UInputMenu     mode="autocomplete" :items="props.productList" v-model="item.productName" class="w-full" placeholder="Insert Product Name" />
                 </UFormField>
 
                 <UFormField label="Amount" :name="`lineInformation.${index}.amount`">
