@@ -5,6 +5,8 @@ import type {
     UserUpdate, UpdatePassword, PasswordUpdateResponse
 } from "./types";
 import { useMutation, useQuery } from "@tanstack/vue-query";
+import { FetchError } from "ofetch";
+
 
 export function userManagementApi() {
 
@@ -70,17 +72,16 @@ export function userManagementApi() {
 
     function fetchUserInfo() {
         const userStore = useUserStore();
-        const query = useQuery({
+        const query = useQuery<UserInformationDetailed, FetchError>({
             queryKey: ['user_info', 'auth'],
             queryFn: () => api.user()
         });
 
         watch(query.data, (data) => {
-            const response = data
-            if (typeof data === 'object' && data !== null && 'userInfo' in response &&
-                'aiApiKeys' in response &&
-                'accountInformationList' in response) {
-                userStore.setUserInfo(response as UserInformationDetailed);
+            if (typeof data === 'object' && data !== null && 'userInfo' in data &&
+                'aiApiKeys' in data &&
+                'accountInformationList' in data) {
+                userStore.setUserInfo(data as UserInformationDetailed);
 
             }
         });
@@ -111,7 +112,7 @@ export function userManagementApi() {
 
 
     function updateUserPassword() {
-        return useMutation({
+        return useMutation<PasswordUpdateResponse, FetchError, UpdatePassword>({
             mutationKey: ['update-password'],
             mutationFn: (req: UpdatePassword) => api.updatePassword(req),
         })

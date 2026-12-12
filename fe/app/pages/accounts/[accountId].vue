@@ -30,7 +30,6 @@ const accountId = route.params.accountId as string
 
 const { data: accountTransactions, isLoading, isError, error, refetch } = transactionApi.fetchAccountTransactions(accountId);
 
-
 const errorMessage = computed(() =>
     error.value ? getErrorMessage(error.value) : ""
 );
@@ -573,7 +572,7 @@ definePageMeta({
             <div class="account-info-buttons">
                 <div class="acc-inf-creation-buttons">
 
-                    <CreateTransactionPopUp :disabled="!accountTransactions?.account.active" :categories="accountTransactions?.categoryInformationList.map((x) => { return { categoryId: x.categoryId, name: x.name } })
+                    <CreateTransactionPopUp :productList="accountTransactions.listOfProducts" :disabled="!accountTransactions?.account.active" :categories="accountTransactions?.categoryInformationList.map((x) => { return { categoryId: x.categoryId, name: x.name } })
                         " :accountId="accountId"></CreateTransactionPopUp>
 
                     <CreateAlertPopUp :disabled="!accountTransactions?.account.active" :accountId="accountId"
