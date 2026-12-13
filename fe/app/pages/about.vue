@@ -81,6 +81,13 @@ declare module 'nuxt/app' {
 definePageMeta({
   layout: 'public-custom',
 })
+
+useSeoMeta({
+  title: 'About',
+  description: 'More information on Monetrax',
+  ogTitle: 'About',
+  ogDescription: 'More information on Monetrax',
+})
 </script>
 
 <style scoped>

@@ -252,6 +252,13 @@ function handleExplore() {
   }
 }
 
+useSeoMeta({
+  title: 'Monetrax',
+  description: 'Manage, track and analyze your finances effortlessly and proficiently',
+  ogTitle: 'Monetrax',
+  ogDescription: 'Manage, track and analyze your finances effortlessly and proficiently',
+})
+
 </script>
 
 

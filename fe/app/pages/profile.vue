@@ -118,7 +118,7 @@ definePageMeta({
   <UContainer class="py-10 max-w-2xl">
 
   <div v-if="isError" class="dashboard-error">
-    <p class="dashboard-error-title">Couldn't load analytics</p>s
+    <p class="dashboard-error-title">Couldn't load profile</p>
     <p class="dashboard-error-message">{{ errorMessage }}</p>
     <UButton @click="refetch()">Retry</UButton>
   </div>
