@@ -13,7 +13,7 @@ import java.util.UUID;
 @Repository
 public interface RefreshTokenRepository extends JpaRepository<RefreshTokenEntity, UUID> {
 
-    @Query("select t from RefreshTokenEntity t where t.tokenHash = ?1 and t.revokedAt is null and t.expiresAt > ?2")
+    @Query("select t from RefreshTokenEntity t join fetch t.user where t.tokenHash = ?1 and t.revokedAt is null and t.expiresAt > ?2")
     Optional<RefreshTokenEntity> getTokenEntityBasedOnTokenHash(String tokenHash, OffsetDateTime now);
 
 
