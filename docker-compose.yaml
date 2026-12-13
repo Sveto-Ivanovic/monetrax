@@ -21,7 +21,7 @@ services:
       - internal_network
 
   nginx:
-    container_name: nginx
+    container_name: nginx2
     image: nginx:latest
     restart: unless-stopped
     networks:
