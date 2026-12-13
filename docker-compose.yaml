@@ -16,7 +16,7 @@ services:
   fe-monetrax:
     build:
       context: ./fe
-    container_name: vue-docker
+    container_name: vue2-docker
     networks:
       - internal_network
 
